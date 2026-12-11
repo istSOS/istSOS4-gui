@@ -2,6 +2,7 @@ import { Datastream, Observation, Thing } from '@/types/domain'
 import * as XLSX from 'xlsx'
 
 import { phenomenonTimeTimestamp } from '../../../lib/phenomenonTime'
+import { uniqueSheetName } from '../../../lib/workbook'
 
 /**
  * `resultQuality` as it goes into a spreadsheet cell.
@@ -53,15 +54,8 @@ export async function buildDatastreamWorkbookPayload({
     : []
   if (thingDatastreams.length === 0) return null
 
-  const sanitizeSheetName = (value: string, fallback: string) => {
-    const base = value.trim() || fallback
-    const sanitized = base.replace(/[\\/*?:[\]]/g, '_').slice(0, 31)
-    return sanitized || fallback
-  }
-
-  const workbook = XLSX.utils.book_new()
-
-  await Promise.all(
+  const usedNames = new Set<string>()
+  const sheets = await Promise.all(
     thingDatastreams.map(async (ds: Datastream, index: number) => {
       const dsId = String(ds?.['@iot.id'] ?? ds?.id ?? '').trim()
       if (!dsId) return
@@ -69,7 +63,12 @@ export async function buildDatastreamWorkbookPayload({
       const sourceEndpoint = String(
         ds?.__sourceEndpoint ?? selectedThing?.__sourceEndpoint ?? ''
       )
-      const streamName = String(ds?.name ?? dsId)
+      // Reserve names before awaiting data so response times cannot swap aliases.
+      const sheetName = uniqueSheetName(
+        String(ds?.name ?? dsId),
+        `Datastream_${index + 1}`,
+        usedNames
+      )
 
       const result = await fetchObservations(
         dsId,
@@ -102,11 +101,14 @@ export async function buildDatastreamWorkbookPayload({
       const sheet = XLSX.utils.json_to_sheet(rows, {
         header: ['phenomenonTime', 'result', 'resultQuality'],
       })
-      const sheetName = sanitizeSheetName(streamName, `Datastream_${index + 1}`)
-      XLSX.utils.book_append_sheet(workbook, sheet, sheetName)
+      return { sheet, sheetName }
     })
   )
 
+  const workbook = XLSX.utils.book_new()
+  for (const entry of sheets) {
+    if (entry) XLSX.utils.book_append_sheet(workbook, entry.sheet, entry.sheetName)
+  }
   if (workbook.SheetNames.length === 0) return null
 
   const thingName = String(selectedThing?.name ?? 'thing')

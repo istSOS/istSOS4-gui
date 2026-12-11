@@ -659,3 +659,36 @@ test('station workbooks sort intervals by their end and preserve the original ph
   assert.equal(rows[0].result, 0)
   assert.equal(rows[0].resultQuality, 210)
 })
+
+test('station export keeps colliding worksheet names paired with their readings', async () => {
+  const { buildDatastreamWorkbookPayload } = modules()('../../home/lib/downloadWorkbook.ts')
+  const XLSX = require('xlsx')
+  const prefix = 'Audit temperature station north'
+  const names = [prefix + ' A', prefix + ' B', 'a/b', 'a:b', 'A_B', 'Unique']
+  const payload = await buildDatastreamWorkbookPayload({
+    selectedThing: {
+      name: 'Station',
+      Datastreams: names.map((name, i) => ({ '@iot.id': i + 1, name })),
+    },
+    obsStart: null,
+    obsEnd: null,
+    fetchObservations: async (id) => {
+      // The first request finishes last. Names must still follow stream order.
+      if (id === '1') await new Promise((resolve) => setImmediate(resolve))
+      return {
+        data: [{ phenomenonTime: '2026-11-03T15:00:00Z', result: Number(id) }],
+        startIso: null,
+        endIso: null,
+      }
+    },
+  })
+
+  const book = XLSX.read(payload.bytes, { type: 'array' })
+  const sheets = [prefix, prefix.slice(0, 29) + '_2', 'a_b', 'a_b_2', 'A_B_3', 'Unique']
+  assert.deepEqual(book.SheetNames, sheets)
+  for (const [index, name] of sheets.entries()) {
+    const rows = XLSX.utils.sheet_to_json(book.Sheets[name])
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].result, index + 1)
+  }
+})
