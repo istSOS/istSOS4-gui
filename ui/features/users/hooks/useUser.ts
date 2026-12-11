@@ -28,6 +28,7 @@
 import { useEffect, useState } from 'react'
 
 import { normalizedBasePath } from '@/config/paths'
+import { siteConfig } from '@/config/site'
 import { useAuth } from '@/context/AuthContext'
 import { getDataSourceToken } from '@/lib/dataSourceTokens'
 
@@ -76,7 +77,7 @@ function loadUser(
     body: JSON.stringify({
       id,
       endpoint: endpoint || undefined,
-      // Absent, the route falls back to the `token` cookie.
+      // Only the primary source can fall back to the session cookie.
       token: token ?? undefined,
     }),
   })
@@ -112,7 +113,10 @@ export function useUser(id: string | null, endpoint?: string | null): UserLookup
   // The signed-in token, so signing in, out, or a refresh re-runs the lookup.
   // A secondary data source has its own token; the primary one is this one.
   const { token: authToken } = useAuth()
-  const token = (endpoint ? getDataSourceToken(endpoint) : null) ?? authToken
+  const isPrimary =
+    !endpoint || endpoint.replace(/\/+$/, '') === siteConfig.api_root.replace(/\/+$/, '')
+  const sourceToken = endpoint ? getDataSourceToken(endpoint) : null
+  const token = sourceToken ?? (isPrimary ? authToken : null)
   const requestKey = id ? `${endpoint ?? ''}|${id}|${token ?? ''}` : null
 
   // Only a settled answer is state, tagged with the request it answers. Loading

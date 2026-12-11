@@ -38,6 +38,7 @@ import {
   type HistoryWindow,
 } from '@/features/from-to/lib/historyWindow'
 import { isTokenExpired } from '@/lib/auth'
+import { readDataSourcesConfigFile } from '@/server/data-sources/config'
 
 // The production image receives its feature setting when the container starts.
 export const dynamic = 'force-dynamic'
@@ -70,6 +71,14 @@ export default async function Page({ params, searchParams }: PageProps) {
   // Next decodes each segment; rejoining gives back the path as written.
   const path = (entity ?? []).map((segment) => decodeURIComponent(segment)).join('/')
 
+  // Older links have no source ID. A removed source must never show another
+  // station's history just because its ID exists on the primary server.
+  const sourceId = firstValue(query.sourceId)
+  const source = query.sourceId === undefined
+    ? undefined
+    : (await readDataSourcesConfigFile()).find((entry) => entry.id === sourceId)
+  if (query.sourceId !== undefined && !source) notFound()
+
   const from = firstValue(query.from)
   const to = firstValue(query.to)
 
@@ -89,7 +98,10 @@ export default async function Page({ params, searchParams }: PageProps) {
 
   return (
     <HistoryPage
+      key={source?.id}
       path={path}
+      sourceId={source?.id}
+      endpoint={source?.apiRoot}
       window={window}
       windowError={windowError}
       initialA={versionIndex(query.a)}

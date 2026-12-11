@@ -54,6 +54,7 @@ import VersionTimeline from '@/features/from-to/components/VersionTimeline'
 import { useEntityHistory } from '@/features/from-to/hooks/useEntityHistory'
 import { useRelatedEntities } from '@/features/from-to/hooks/useRelatedEntities'
 import { entitySetOf } from '@/features/from-to/lib/entityPath'
+import { historyUrl } from '@/features/from-to/lib/historySource'
 import {
   reachesPresent,
   type HistoryWindow,
@@ -77,6 +78,8 @@ function formatInstant(iso: string): string {
 export type HistoryPageProps = {
   /** Resource path, e.g. `Things(1)`. */
   path: string
+  sourceId?: string
+  endpoint?: string
   window: HistoryWindow | null
   /** Set when the URL carried a window the API would have rejected. */
   windowError: string | null
@@ -91,6 +94,8 @@ export type HistoryPageProps = {
 
 export default function HistoryPage({
   path,
+  sourceId,
+  endpoint,
   window,
   windowError,
   initialA,
@@ -110,8 +115,8 @@ export default function HistoryPage({
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
 
-  const { versions: rows, loading, error, hasMore, total } = useEntityHistory(path, window)
-  const related = useRelatedEntities(path, window)
+  const { versions: rows, loading, error, hasMore, total } = useEntityHistory(path, window, endpoint)
+  const related = useRelatedEntities(path, window, endpoint)
 
   /**
    * The versions to compare, and how the entity ended — by the same rule As-Of
@@ -235,8 +240,7 @@ export default function HistoryPage({
 
   const openEntity = (nextPath: string) => {
     if (!window) return
-    const query = new URLSearchParams({ from: window.from, to: window.to })
-    router.push(`/history/${nextPath}?${query.toString()}`)
+    router.push(historyUrl(nextPath, window, sourceId))
   }
 
   const entitySet = entitySetOf(path)
@@ -411,7 +415,7 @@ export default function HistoryPage({
             />
 
             <div className="min-w-0">
-              {deletion && <DeletionNotice deletion={deletion} />}
+              {deletion && <DeletionNotice deletion={deletion} endpoint={endpoint} />}
 
               {/* The compare row leads: it is the one control for choosing the
                   two sides, and the timeline below only shows where they sit. */}
@@ -437,6 +441,7 @@ export default function HistoryPage({
               />
 
               <VersionDetail
+                endpoint={endpoint}
                 version={versions[indexB]}
                 presentLabel={t('from_to.page.present')}
               />
@@ -454,6 +459,7 @@ export default function HistoryPage({
             </div>
 
             <VersionRail
+              endpoint={endpoint}
               versions={versions}
               deletion={deletion}
               indexA={indexA}
@@ -473,9 +479,11 @@ export default function HistoryPage({
  * the commit that produced it.
  */
 function VersionDetail({
+  endpoint,
   version,
   presentLabel,
 }: {
+  endpoint?: string
   version: EntityVersion | undefined
   presentLabel: string
 }) {
@@ -508,7 +516,7 @@ function VersionDetail({
             title={value}
           >
             {label === 'Author' && version.commit?.author ? (
-              <CommitAuthor author={version.commit.author} />
+              <CommitAuthor author={version.commit.author} endpoint={endpoint} />
             ) : (
               value
             )}
@@ -524,7 +532,7 @@ function VersionDetail({
  * deleted it or how the deletion was deduced. Worded like As-Of's existence
  * dialog, from the same rule.
  */
-function DeletionNotice({ deletion }: { deletion: Deletion }) {
+function DeletionNotice({ deletion, endpoint }: { deletion: Deletion; endpoint?: string }) {
   const { t } = useTranslation()
   const commit = deletion.commit
 
@@ -559,7 +567,7 @@ function DeletionNotice({ deletion }: { deletion: Deletion }) {
                 {commit?.author && (
                   <>
                     {' · '}
-                    <CommitAuthor author={commit.author} className="font-semibold" />
+                    <CommitAuthor author={commit.author} endpoint={endpoint} className="font-semibold" />
                   </>
                 )}
               </>

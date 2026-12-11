@@ -54,6 +54,7 @@ const ACTION_BADGE: Record<string, string> = {
 }
 
 export type VersionRailProps = {
+  endpoint?: string
   versions: EntityVersion[]
   /** How the entity ended, when it was deleted inside the window. */
   deletion?: Deletion | null
@@ -63,6 +64,7 @@ export type VersionRailProps = {
 }
 
 export default function VersionRail({
+  endpoint,
   versions,
   deletion = null,
   indexA,
@@ -109,6 +111,7 @@ export default function VersionRail({
                     <span className="mt-0.5 block truncate font-mono text-[10px] text-default-400">
                       #{deletion.commit['@iot.id']} ·{' '}
                       <CommitAuthor
+                        endpoint={endpoint}
                         author={deletion.commit.author}
                         className="hover:text-default-600"
                       />
@@ -182,6 +185,7 @@ export default function VersionRail({
                     <span className="mt-0.5 block truncate font-mono text-[10px] text-default-400">
                       #{version.commit['@iot.id']} ·{' '}
                       <CommitAuthor
+                        endpoint={endpoint}
                         author={version.commit.author}
                         className="relative z-10 hover:text-default-600"
                       />

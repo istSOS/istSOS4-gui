@@ -17,10 +17,7 @@ import { NextResponse } from 'next/server'
 import { isVersioningEnabled } from '@/config/versioning'
 
 import { type HistoryWindow } from '@/features/from-to/lib/historyWindow'
-import {
-  resolveAuthHeaders,
-  resolveConfiguredEndpoint,
-} from '@/server/as-of/read'
+import { resolveSourceRequest } from '@/server/upstream'
 import {
   fetchEntityHistory,
   fetchVersionCount,
@@ -69,8 +66,8 @@ export async function POST(request: Request) {
     to: String(body?.to ?? '').trim(),
   }
 
-  const endpoint = await resolveConfiguredEndpoint(body?.endpoint)
-  if (!endpoint) {
+  const source = await resolveSourceRequest(body?.endpoint, body?.token)
+  if (!source) {
     return NextResponse.json(
       { ok: false, error: 'Unknown data source endpoint' },
       { status: 400 },
@@ -78,7 +75,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const headers = await resolveAuthHeaders(body?.token)
+    const { endpoint, headers } = source
     const result = await fetchEntityHistory(endpoint, path, window, headers)
 
     if (result.kind === 'error') {

@@ -14,10 +14,7 @@
 
 import { NextResponse } from 'next/server'
 
-import {
-  resolveAuthHeaders,
-  resolveConfiguredEndpoint,
-} from '@/server/upstream'
+import { resolveSourceRequest } from '@/server/upstream'
 import { fetchUser } from '@/server/users/read'
 
 type RequestPayload = {
@@ -46,8 +43,8 @@ export async function POST(request: Request) {
     )
   }
 
-  const endpoint = await resolveConfiguredEndpoint(body?.endpoint)
-  if (!endpoint) {
+  const source = await resolveSourceRequest(body?.endpoint, body?.token)
+  if (!source) {
     return NextResponse.json(
       { ok: false, reason: 'error', error: 'Unknown data source endpoint' },
       { status: 400 },
@@ -55,7 +52,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const headers = await resolveAuthHeaders(body?.token)
+    const { endpoint, headers } = source
     return NextResponse.json(await fetchUser(endpoint, id, headers))
   } catch (error: unknown) {
     return NextResponse.json({

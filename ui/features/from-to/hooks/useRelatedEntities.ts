@@ -29,6 +29,7 @@
 import { useEffect, useState } from 'react'
 
 import { normalizedBasePath } from '@/config/paths'
+import { historyRequestSource } from '@/features/from-to/lib/historySource'
 import type { HistoryWindow } from '@/features/from-to/lib/historyWindow'
 
 const RELATED_API = `${normalizedBasePath}/api/from-to/related`
@@ -67,13 +68,16 @@ export type RelationChanges = Record<
 export function useRelatedEntities(
   path: string,
   window: HistoryWindow | null,
+  endpoint?: string,
 ): { groups: RelatedGroup[]; loading: boolean; changes: RelationChanges } {
   const [groups, setGroups] = useState<RelatedGroup[]>([])
   const [loading, setLoading] = useState(true)
   const [changes, setChanges] = useState<RelationChanges>({})
 
+  const from = window?.from
+  const to = window?.to
   useEffect(() => {
-    if (!path || !window) {
+    if (!path || !from || !to) {
       setLoading(false)
       return
     }
@@ -86,7 +90,7 @@ export function useRelatedEntities(
     fetch(RELATED_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, from: window.from, to: window.to }),
+      body: JSON.stringify({ path, from, to, ...historyRequestSource(endpoint) }),
     })
       .then(async (response) => {
         const payload = await response.json().catch(() => null)
@@ -108,7 +112,9 @@ export function useRelatedEntities(
           fetch(CHANGES_API, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path, set: group.set, from: window.from, to: window.to }),
+            body: JSON.stringify({
+              path, set: group.set, from, to, ...historyRequestSource(endpoint),
+            }),
           })
             .then((response) => response.json().catch(() => null))
             .catch(() => null)
@@ -132,7 +138,7 @@ export function useRelatedEntities(
     return () => {
       active = false
     }
-  }, [path, window?.from, window?.to])
+  }, [path, endpoint, from, to])
 
   return { groups, loading, changes }
 }

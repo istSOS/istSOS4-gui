@@ -14,6 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 import HistoryRangeDialog from '@/features/from-to/components/HistoryRangeDialog'
+import { datastreamHistorySource, historyUrl } from '@/features/from-to/lib/historySource'
 import { type HistoryWindow } from '@/features/from-to/lib/historyWindow'
 import { Datastream, Thing } from '@/types/domain'
 import { Button } from '@heroui/button'
@@ -205,13 +206,16 @@ export default function DatastreamTable({
     name: string
     kind: string
     path: string
+    sourceId?: string
+    endpoint?: string
   } | null>(null)
 
-  const openDatastreamHistory = useCallback((datastream: Datastream) => {
+  const openDatastreamHistory = useCallback((datastream: Datastream, parent: Thing | null) => {
     const id = datastream?.['@iot.id'] ?? datastream?.id
     if (!isVersioningEnabled || id == null) return
     setHistorySubject({
       name: String(datastream?.name ?? ''),
+      ...datastreamHistorySource(datastream, parent),
       kind: 'Datastream',
       path: `Datastreams(${id})`,
     })
@@ -224,9 +228,8 @@ export default function DatastreamTable({
   const goToHistory = useCallback(
     (window: HistoryWindow) => {
       if (!isVersioningEnabled || !historySubject) return
-      const query = new URLSearchParams({ from: window.from, to: window.to })
       setHistorySubject(null)
-      router.push(`/history/${historySubject.path}?${query.toString()}`)
+      router.push(historyUrl(historySubject.path, window, historySubject.sourceId))
     },
     [historySubject, router]
   )
@@ -496,7 +499,7 @@ export default function DatastreamTable({
                     aria-label={t('from_to.table.row_history_tooltip', {
                       name: String(item?.name ?? ''),
                     })}
-                    onPress={() => openDatastreamHistory(item)}
+                    onPress={() => openDatastreamHistory(item, rowThing)}
                   >
                     <HistoryIcon size={18} />
                   </Button>
@@ -715,6 +718,8 @@ export default function DatastreamTable({
           entityName={historySubject.name}
           entityKind={historySubject.kind}
           entityPath={historySubject.path}
+          sourceId={historySubject.sourceId}
+          endpoint={historySubject.endpoint}
           onClose={() => setHistorySubject(null)}
           onConfirm={goToHistory}
         />

@@ -29,6 +29,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { normalizedBasePath } from '@/config/paths'
+import { historyRequestSource } from '@/features/from-to/lib/historySource'
 import type { HistoryWindow } from '@/features/from-to/lib/historyWindow'
 import type { EntityVersion } from '@/features/from-to/lib/versionRows'
 
@@ -52,6 +53,7 @@ export type EntityHistoryState = {
 export function useEntityHistory(
   path: string,
   window: HistoryWindow | null,
+  endpoint?: string,
 ): EntityHistoryState {
   const [versions, setVersions] = useState<EntityVersion[]>([])
   const [entitySet, setEntitySet] = useState<string | null>(null)
@@ -64,8 +66,10 @@ export function useEntityHistory(
 
   const reload = useCallback(() => setReloadToken((n) => n + 1), [])
 
+  const from = window?.from
+  const to = window?.to
   useEffect(() => {
-    if (!path || !window) {
+    if (!path || !from || !to) {
       setLoading(false)
       return
     }
@@ -79,7 +83,7 @@ export function useEntityHistory(
     fetch(HISTORY_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path, from: window.from, to: window.to }),
+      body: JSON.stringify({ path, from, to, ...historyRequestSource(endpoint) }),
     })
       .then(async (response) => {
         const payload = await response.json().catch(() => null)
@@ -109,7 +113,7 @@ export function useEntityHistory(
     return () => {
       active = false
     }
-  }, [path, window?.from, window?.to, reloadToken])
+  }, [path, endpoint, from, to, reloadToken])
 
   return { versions, entitySet, entityId, hasMore, total, loading, error, reload }
 }

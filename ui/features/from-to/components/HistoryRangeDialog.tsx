@@ -54,6 +54,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { normalizedBasePath } from '@/config/paths'
+import { historyRequestSource, historyUrl } from '@/features/from-to/lib/historySource'
 import {
   FULL_HISTORY_WINDOW,
   fitWindowToVersions,
@@ -101,6 +102,8 @@ export type HistoryRangeDialogProps = {
   entityKind: string
   /** Resource path the page will read, e.g. `Things(1)`. */
   entityPath: string
+  sourceId?: string
+  endpoint?: string
   /** Called with the chosen window; the caller performs the navigation. */
   onConfirm: (window: HistoryWindow) => void
 }
@@ -111,6 +114,8 @@ export default function HistoryRangeDialog({
   entityName,
   entityKind,
   entityPath,
+  sourceId,
+  endpoint,
   onConfirm,
 }: HistoryRangeDialogProps) {
   const { t } = useTranslation()
@@ -141,7 +146,7 @@ export default function HistoryRangeDialog({
     fetch(BOUNDS_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: entityPath }),
+      body: JSON.stringify({ path: entityPath, ...historyRequestSource(endpoint) }),
     })
       .then((response) => response.json())
       .then((payload) => {
@@ -157,7 +162,7 @@ export default function HistoryRangeDialog({
     // `touched` is read inside, not depended on: re-fitting after the user has
     // edited the range is exactly what must not happen.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entityPath])
+  }, [entityPath, endpoint])
 
   const problems = useMemo(() => validateWindow(window), [window])
   const fromProblem = problemFor(problems, 'from')
@@ -308,7 +313,7 @@ export default function HistoryRangeDialog({
               {t('from_to.dialog.opens')}
             </div>
             <code className="mt-1 block overflow-x-auto whitespace-pre rounded-lg border border-default-200 bg-default-100 px-3 py-2 text-tiny">
-              {`/history/${entityPath}?from=${window.from}&to=${window.to}`}
+              {historyUrl(entityPath, window, sourceId)}
             </code>
           </div>
         </ModalBody>
