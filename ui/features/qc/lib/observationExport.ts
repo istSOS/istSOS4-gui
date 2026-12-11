@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx'
 
+import { uniqueSheetName } from '../../../lib/workbook'
 import { changed, rowValue } from './model'
 import {
   formatObservationTime,
@@ -44,22 +45,6 @@ function scalar(value: unknown): string | number | boolean {
     : typeof value === 'object'
       ? JSON.stringify(value)
       : (value as string | number | boolean)
-}
-
-function sheetName(name: string, fallback: string, used: Set<string>) {
-  const base =
-    (name.trim() || fallback)
-      .replace(/[\\/*?:[\]\x00-\x1f]/g, '_')
-      .replace(/^'+|'+$/g, '')
-      .slice(0, 31) || fallback
-  let resolved = base.toLowerCase() === 'history' ? 'History_data' : base
-  let index = 2
-  while (used.has(resolved.toLowerCase())) {
-    const suffix = `_${index++}`
-    resolved = base.slice(0, 31 - suffix.length) + suffix
-  }
-  used.add(resolved.toLowerCase())
-  return resolved
 }
 
 export function observationExportProblem(
@@ -149,7 +134,7 @@ export function observationWorkbook(
     XLSX.utils.book_append_sheet(
       book,
       sheet,
-      sheetName(
+      uniqueSheetName(
         workspace.datastream?.name ?? '',
         `Datastream_${workspace.datastream?.id ?? key.split('::').at(-1) ?? book.SheetNames.length + 1}`,
         used
