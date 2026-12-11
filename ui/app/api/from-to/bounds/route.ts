@@ -16,10 +16,7 @@ import { NextResponse } from 'next/server'
 
 import { isVersioningEnabled } from '@/config/versioning'
 
-import {
-  resolveAuthHeaders,
-  resolveConfiguredEndpoint,
-} from '@/server/as-of/read'
+import { resolveSourceRequest } from '@/server/upstream'
 import { fetchEarliestVersion } from '@/server/from-to/read'
 
 type RequestPayload = {
@@ -49,8 +46,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: 'path is required' }, { status: 400 })
   }
 
-  const endpoint = await resolveConfiguredEndpoint(body?.endpoint)
-  if (!endpoint) {
+  const source = await resolveSourceRequest(body?.endpoint, body?.token)
+  if (!source) {
     return NextResponse.json(
       { ok: false, error: 'Unknown data source endpoint' },
       { status: 400 },
@@ -58,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const headers = await resolveAuthHeaders(body?.token)
+    const { endpoint, headers } = source
     const earliest = await fetchEarliestVersion(endpoint, path, headers)
     return NextResponse.json({ ok: true, earliest })
   } catch {

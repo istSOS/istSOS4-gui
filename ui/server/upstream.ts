@@ -36,21 +36,32 @@ export const normalizeApiRoot = (value: string) =>
  * route must never become an open proxy for arbitrary URLs. Returns null when
  * the endpoint is not one of ours.
  */
+async function configuredSource(requested?: string | null) {
+  if (requested != null && typeof requested !== 'string') return null
+  const sources = await readDataSourcesConfigFile()
+  const primary = getPrimaryDataSource(sources)
+  const root = normalizeApiRoot(requested ?? '')
+  const source = root
+    ? sources.find((entry) => normalizeApiRoot(entry.apiRoot) === root)
+    : primary
+  if (!source) return null
+  return { endpoint: normalizeApiRoot(source.apiRoot), isPrimary: source.id === primary?.id }
+}
+
 export async function resolveConfiguredEndpoint(
   requested?: string | null
 ): Promise<string | null> {
-  const sources = await readDataSourcesConfigFile()
-  const normalizedRequested = requested ? normalizeApiRoot(requested) : ''
+  return (await configuredSource(requested))?.endpoint ?? null
+}
 
-  if (!normalizedRequested) {
-    const primary = getPrimaryDataSource(sources)
-    return primary ? normalizeApiRoot(primary.apiRoot) : null
-  }
-
-  const match = sources.find(
-    (source) => normalizeApiRoot(source.apiRoot) === normalizedRequested
-  )
-  return match ? normalizeApiRoot(match.apiRoot) : null
+/** History and its author lookups may use the session cookie only on the primary. */
+export async function resolveSourceRequest(requested?: string, token?: string) {
+  const source = await configuredSource(requested)
+  if (!source) return null
+  const explicit = typeof token === 'string' ? token.trim() : ''
+  const headers =
+    source.isPrimary || explicit ? await resolveAuthHeaders(explicit) : {}
+  return { endpoint: source.endpoint, headers }
 }
 
 /** Bearer token for the request: the caller's, falling back to the cookie. */

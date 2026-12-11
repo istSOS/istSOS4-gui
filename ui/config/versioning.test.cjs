@@ -40,7 +40,7 @@ function deployment(setting, overrides = {}) {
       module: loaded, exports: loaded.exports, require: localRequire,
       process: { env: { NEXT_PUBLIC_VERSIONING_ENABLED: setting } },
       fetch: overrides.fetch ?? (() => { throw new Error('Unexpected fetch') }),
-      URL, Response, AbortSignal,
+      URL, URLSearchParams, Response, AbortSignal,
     }, { filename })
     return loaded.exports
   }
@@ -158,4 +158,94 @@ test('observation date filters retain aggregation buckets ending at the lower bo
     requests[0].searchParams.get('$filter'),
     'phenomenonTime le 2026-11-03T15:00:00Z and not (phenomenonTime lt 2026-11-03T14:40:00Z)'
   )
+})
+
+test('history and related reads keep the selected source when IDs overlap', async () => {
+  const requests = []
+  const endpoint = 'https://secondary.test/v1.1'
+  const load = deployment('true', {
+    react: {
+      useState: (value) => [value, () => {}],
+      useCallback: (fn) => fn,
+      useEffect: (run) => run(),
+    },
+    '@/lib/dataSourceTokens': {
+      getDataSourceToken: (url) => url === endpoint ? 'secondary-token' : null,
+    },
+    fetch: async (url, options) => {
+      requests.push({ url, body: JSON.parse(options.body) })
+      return Response.json({
+        ok: true,
+        groups: [{ relation: 'Observations', set: 'Observations', tooMany: true, countable: true }],
+      })
+    },
+  })
+  const path = 'Datastreams(1)'
+  const window = { from: instant, to: '2026-10-21T10:00:00Z' }
+  load('features/from-to/hooks/useEntityHistory.ts').useEntityHistory(path, window, endpoint)
+  load('features/from-to/hooks/useRelatedEntities.ts').useRelatedEntities(path, window, endpoint)
+  await new Promise((resolve) => setImmediate(resolve))
+
+  assert.deepEqual(requests.map(({ url }) => url), [
+    '/gui/api/from-to/history', '/gui/api/from-to/related', '/gui/api/from-to/changes',
+  ])
+  for (const { body } of requests) {
+    assert.equal(body.path, path)
+    assert.equal(body.endpoint, endpoint)
+    assert.equal(body.token, 'secondary-token')
+  }
+})
+
+test('history links preserve the configured source ID without exposing the API URL', () => {
+  const { datastreamHistorySource, historyUrl } = deployment('true')('features/from-to/lib/historySource.ts')
+  const endpoint = 'https://secondary.test/v1.1'
+  const thing = { __sourceId: 'river & lake', __sourceEndpoint: endpoint }
+  const source = datastreamHistorySource({ '@iot.id': 1 }, thing)
+  const window = { from: instant, to: '2026-10-21T10:00:00Z' }
+  for (const path of ['Datastreams(1)', 'Things(1)']) {
+    const url = new URL(historyUrl(path, window, source.sourceId), 'https://gui.test')
+    assert.equal(url.searchParams.get('sourceId'), thing.__sourceId)
+    assert.equal(url.searchParams.get('from'), instant)
+    assert.equal(url.href.includes('secondary.test'), false)
+  }
+  const initial = datastreamHistorySource({ __sourceId: endpoint, __sourceEndpoint: endpoint }, null)
+  assert.equal(initial.sourceId, undefined)
+  assert.equal(historyUrl('Things(1)', window, initial.sourceId).includes('sourceId'), false)
+})
+
+test('history credentials stay on their source and unknown endpoints are rejected', async () => {
+  const sources = [
+    { id: '0', apiRoot: 'https://primary.test/v1.1' },
+    { id: '2', apiRoot: 'https://secondary.test/v1.1' },
+  ]
+  const { resolveSourceRequest } = deployment('true', {
+    '@/server/data-sources/config': {
+      readDataSourcesConfigFile: async () => sources,
+      getPrimaryDataSource: (entries) => entries[0],
+    },
+    'next/headers': { cookies: async () => ({ get: () => ({ value: 'primary-token' }) }) },
+  })('server/upstream.ts')
+  assert.equal((await resolveSourceRequest()).headers.Authorization, 'Bearer primary-token')
+  assert.equal((await resolveSourceRequest(sources[1].apiRoot)).headers.Authorization, undefined)
+  const secondary = await resolveSourceRequest(sources[1].apiRoot + '/', 'secondary-token')
+  assert.equal(secondary.endpoint, sources[1].apiRoot)
+  assert.equal(secondary.headers.Authorization, 'Bearer secondary-token')
+  assert.equal(await resolveSourceRequest('https://unknown.test'), null)
+})
+
+test('author lookups do not send a primary login to a secondary source', () => {
+  const requests = []
+  const { useUser } = deployment('true', {
+    react: { useState: () => [null, () => {}], useEffect: (run) => run() },
+    '@/context/AuthContext': { useAuth: () => ({ token: 'primary-token' }) },
+    fetch: async (_url, options) => {
+      requests.push(JSON.parse(options.body))
+      return Response.json({ ok: false, reason: 'unavailable' })
+    },
+  })('features/users/hooks/useUser.ts')
+  useUser('1', 'https://secondary.test/v1.1')
+  useUser('1')
+  assert.equal(requests[0].endpoint, 'https://secondary.test/v1.1')
+  assert.equal(requests[0].token, undefined)
+  assert.equal(requests[1].token, 'primary-token')
 })
