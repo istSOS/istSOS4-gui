@@ -358,7 +358,8 @@ class Workspace:
                 'rows': [self.exact_row(i) for i in indices],
                 'selected': [str(i) for i in indices if self.selected[i]]}
 
-    def select(self, keys=None, start=None, end=None, add=None, remove=None, all=False, filtered=False, category=None, focus=False):
+    def select(self, keys=None, start=None, end=None, add=None, remove=None, all=False, filtered=False, category=None, focus=False,
+               interval_mode='replace', range_anchor=None, toggle=None):
         if not self.ready:
             raise ValueError('Workspace not finalized')
         def indices(values):
@@ -370,9 +371,12 @@ class Workspace:
             if np.any(~self.window[result]):
                 raise ValueError('History observations cannot be selected')
             return result
+        if interval_mode not in ('replace', 'add', 'remove'):
+            raise ValueError('Unknown interval selection mode')
         chosen = self.selected.copy()
         if category is not None:
-            if category not in ('review_accepted', 'review_rejected', 'review_not_reviewed', 'changed', 'pass', 'failed', 'partial', 'missing', 'none', 'unknown', 'stale', 'accepted', 'rejected'):
+            if category not in ('review_accepted', 'review_rejected', 'review_not_reviewed', 'changed', 'pass', 'failed', 'partial', 'missing', 'none', 'unknown', 'stale', 'accepted', 'rejected',
+                                'all', 'failed_partial', 'no_data', 'modified', 'pending'):
                 raise ValueError('Unknown quality category')
             ids = self.scope_indices(start, end)
             matching = np.zeros(len(ids), dtype='bool')
@@ -380,30 +384,45 @@ class Workspace:
                 matching = self._predicates()[category.removeprefix('review_')][ids]
             elif category in ('accepted', 'rejected'):
                 matching = self._predicates()[category][ids]
-            elif category == 'changed':
-                matching = self._predicates()['changed'][ids]
+            elif category in ('all', 'changed', 'pending'):
+                matching = self._predicates()[category][ids]
+            elif category == 'modified':
+                matching = self.value_modified[ids]
             else:
+                labels = ('failed', 'partial') if category == 'failed_partial' else ('missing',) if category == 'no_data' else (category,)
                 for stale_value in (False, True):
                     codes = [code for code in self.qualityTokens
                              if ((self.qualityInfo.get(code, {}).get('automaticStaleLabel') or self.qualityInfo.get(code, {}).get('staleLabel') if stale_value else None)
-                                 or self.qualityInfo.get(code, {}).get('automaticLabel') or self.qualityClasses.get(code, 'unknown')) == category]
+                                 or self.qualityInfo.get(code, {}).get('automaticLabel') or self.qualityClasses.get(code, 'unknown')) in labels]
                     matching |= np.isin(self.current_quality[ids], codes) & ((self.stale[ids] != 0) == stale_value)
+                if category == 'no_data':
+                    matching |= ~np.isfinite(self.values[ids])
             chosen[:] = False
             chosen[ids[matching]] = True
         elif all or filtered:
             chosen[:] = self._predicates()[self.active_filter] if filtered else self.window
         elif start is not None and end is not None:
-            chosen[:] = False
-            lo = np.searchsorted(self.index, int(start * 1e6), side='left')
-            hi = np.searchsorted(self.index, int(end * 1e6), side='right')
-            ids = self.order[lo:hi]
-            chosen[ids] = self.window[ids]
+            if interval_mode == 'replace':
+                chosen[:] = False
+            chosen[self.scope_indices(start, end)] = interval_mode != 'remove'
+        elif range_anchor is not None:
+            target, anchor = indices([range_anchor['target'], range_anchor['anchor']])
+            if self.times[target] != pd.NaT.value and self.times[anchor] != pd.NaT.value:
+                lower, upper = sorted((self.times[target], self.times[anchor]))
+                lo = np.searchsorted(self.index, lower, side='left')
+                hi = np.searchsorted(self.index, upper, side='right')
+                ids = self.order[lo:hi]
+                chosen[ids] |= self.window[ids]
+            else:
+                chosen[target] = True
         elif keys is not None:
             chosen[:] = False
             chosen[indices(keys)] = True
         else:
             chosen[indices(add or [])] = True
             chosen[indices(remove or [])] = False
+            toggled = indices(toggle or [])
+            chosen[toggled] = ~chosen[toggled]
         if not np.array_equal(chosen, self.selected): self.selection_revision += 1
         self.selected = chosen
         self.selection_anchor = None

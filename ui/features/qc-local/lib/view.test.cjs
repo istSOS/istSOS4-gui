@@ -28,11 +28,18 @@ const {
   chartRows,
   classifyQuality: classifyFull,
   boundedDrafts,
+  tableSelectionRange,
 } = require('./view.ts')
 const classifyQuality = (...args) =>
   classifyFull(...args).map(([code, label]) => [code, label])
 const { qualityFlagDescription } = require('../../qc/lib/qualityFlags.ts')
 const constraints = [{ type: 'flagRange', min: 0, max: 10 }]
+test('table Shift-click adds only the rows rendered between the anchor and clicked row', () => {
+  const page = ['9', '2', '8', '15'].map((key) => ({ key }))
+  assert.deepEqual(tableSelectionRange(page, '15', '2'), ['2', '8', '15'])
+  assert.deepEqual(tableSelectionRange(page, '7', '2'), ['2'])
+  assert.deepEqual(tableSelectionRange(page, null, '2'), ['2'])
+})
 test('bounded views reuse quality decoding, including catalog precedence and unknown layouts', () => {
   assert.deepEqual(
     classifyQuality(

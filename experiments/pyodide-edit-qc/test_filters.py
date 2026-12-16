@@ -162,6 +162,64 @@ class FilterTests(unittest.TestCase):
             self.assertEqual(workspace.page()['indices'][0], index)
             self.assertEqual(workspace.series()['visibleCount'], 4)
 
+    def test_scoped_conditions_snapshot_draft_values_without_changing_the_filter(self):
+        from test_corrections import apply
+        from test_local_qc import finish
+
+        workspace = Workspace()
+        workspace.configure({'constraints': self.checks, 'qualityMode': 'bitmask', 'runnableSlots': [1]})
+        flags = [11, 3, 15, 11, 15, 15, 11]
+        batch = workspace.append(json.dumps({'value': [
+            {'id': str(i), 'phenomenonTime': f'2025-01-01T00:0{i}:00Z',
+             'result': None if i == 4 else 5, 'resultQuality': flag}
+            for i, flag in enumerate(flags)]}))
+        classify(workspace, batch['qualityValues'], self.checks)
+        workspace.finalize()
+        stamp = lambda i: float(workspace.times[i] / 1e6)
+        scope = {'start': stamp(1), 'end': stamp(5)}
+        workspace.filter('passed', select_matches=False)
+        for condition, expected in {
+            'all': [1, 2, 3, 4, 5],
+            'failed': [3],
+            'partial': [1],
+            'failed_partial': [1, 3],
+            'pass': [2, 4, 5],
+            'no_data': [4],
+            'modified': [],
+        }.items():
+            state = workspace.select(category=condition, **scope)['state']
+            self.assertEqual(workspace.selected.nonzero()[0].tolist(), expected)
+            self.assertEqual(state['activeFilter'], 'passed')
+            self.assertEqual(workspace.revision, 0)
+        workspace.select(category='partial', **scope)
+        workspace.begin_qc([1], 'selected')
+        finish(workspace)
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), [1])
+        apply(workspace, 'offset', {'b': '1'})
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), [1])
+        self.assertEqual(workspace.select(category='modified', **scope)['count'], 1)
+        self.assertEqual(workspace.select(category='pending', **scope)['count'], 1)
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), [1])
+
+    def test_manual_selection_modifiers_preserve_offscreen_rows_and_deduplicate_keys(self):
+        workspace = self.workspace
+        stamp = lambda i: float(workspace.times[i] / 1e6)
+        workspace.select(keys=['2', '4900'])
+        workspace.select(start=stamp(10), end=stamp(12), interval_mode='add')
+        workspace.select(start=stamp(11), end=stamp(20), interval_mode='remove')
+        workspace.select(toggle=['10', '10', '30'])
+        workspace.select(range_anchor={'anchor': '41', 'target': '39'})
+        expected = [2, 30, 39, 40, 41, 4900]
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), expected)
+        workspace.inspection_context(enabled=True)
+        workspace.series(stamp(100), stamp(110))
+        workspace.filter('failed', select_matches=False)
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), expected)
+        workspace.select(start=stamp(100), end=stamp(102))
+        self.assertEqual(workspace.selected.nonzero()[0].tolist(), [100, 101, 102])
+        self.assertEqual(workspace.revision, 0)
+        self.assertEqual(workspace.provenance, [])
+
     def test_history_is_retained_for_science_but_not_visible_or_selectable(self):
         workspace = Workspace()
         batch = workspace.append('{"value":[{"id":"context","phenomenonTime":"2024-12-31T23:59:00Z","result":2}]}', scope='history')

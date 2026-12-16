@@ -81,6 +81,27 @@ test('ordinary client-side observation pagination retains its existing behavior'
   assert.equal(view.pagination.props.pages, 1)
 })
 
+const nodes = (node) =>
+  Array.isArray(node)
+    ? node.flatMap(nodes)
+    : node?.props
+      ? [node, ...nodes(node.props.children)]
+      : []
+
+test('correction checkboxes forward Shift-click and leave ordinary toggling to the caller', () => {
+  const calls = []
+  const { tree } = renderTable({
+    onSelectCheckbox: (key, range) => calls.push([key, range]),
+    onSelect: () => assert.fail('legacy checkbox handler'),
+  })
+  const checkbox = nodes(tree).find((node) =>
+    node.type === 'input' && node.props['aria-label'].startsWith('qc.select_row ')
+  )
+  checkbox.props.onChange({ nativeEvent: { shiftKey: false } })
+  checkbox.props.onChange({ nativeEvent: { shiftKey: true } })
+  assert.deepEqual(calls, [['0', false], ['0', true]])
+})
+
 test('group headers span only their visible columns', () => {
   const { tree } = renderTable({
     columns: [
@@ -91,12 +112,6 @@ test('group headers span only their visible columns', () => {
     ],
     defaultColumns: new Set(['time', 'draft']),
   })
-  const nodes = (node) =>
-    Array.isArray(node)
-      ? node.flatMap(nodes)
-      : node?.props
-        ? [node, ...nodes(node.props.children)]
-        : []
   const headers = nodes(tree).filter((node) => node.type === 'th')
   const groups = headers.filter((node) => node.props.scope === 'colgroup')
   assert.deepEqual(

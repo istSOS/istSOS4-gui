@@ -100,8 +100,9 @@ function mount(context, initial = {}) {
   const render = (update = {}) => {
     props = { ...props, ...update }
     refIndex = effectIndex = 0
-    component.exports.default(props)
+    const tree = component.exports.default(props)
     while (pending.length) pending.shift()()
+    return tree
   }
   render()
   context.after(() => effects.forEach((effect) => effect.cleanup?.()))
@@ -773,6 +774,45 @@ test('bounded viewport brushing delegates the complete temporal interval to its 
   assert(ranges.length > 0)
   assert(Math.abs(ranges.at(-1)[0] - rows[11].ts) < 1)
   assert(Math.abs(ranges.at(-1)[1] - rows[78].ts) < 1)
+})
+
+test('correction chart forwards Shift, Ctrl and Cmd for clicks and selection drags', (context) => {
+  const clicks = []
+  const modes = []
+  const app = mount(context, {
+    selectionModifiers: true,
+    onSelect: (keys, mode) => clicks.push([keys[0], mode]),
+    viewport: {
+      extent: [rows[0].ts, rows[99].ts],
+      qualityBuckets: [],
+      selectionVersion: 0,
+      selectionExtent: null,
+      cadenceMs: 60000,
+      onChange() {},
+      onRangeSelect: (_start, _end, mode) => modes.push(mode),
+    },
+  })
+  const chartNode = app.render().props.children
+  for (const event of [
+    {},
+    { shiftKey: true },
+    { ctrlKey: true },
+    { metaKey: true },
+  ]) {
+    app.chart.trigger('click', {
+      data: [rows[51].ts, rows[51].result, '51'],
+      event: { event },
+    })
+    chartNode.props.onPointerDownCapture(event)
+    dragBrush(app.chart, rows[11].ts, rows[78].ts)
+  }
+  assert.deepEqual(clicks, [
+    ['51', undefined],
+    ['51', 'range'],
+    ['51', 'toggle'],
+    ['51', 'toggle'],
+  ])
+  assert.deepEqual(modes, [undefined, 'add', 'remove', 'remove'])
 })
 
 test('a single-observation local viewport keeps a non-degenerate time axis', (context) => {

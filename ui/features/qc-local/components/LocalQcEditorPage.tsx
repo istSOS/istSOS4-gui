@@ -81,6 +81,7 @@ import {
   exactRow,
   filterLabelKey,
   observationFilters,
+  tableSelectionRange,
 } from '../lib/view'
 
 const QcGraph = dynamic(() => import('./LocalQcGraph'), {
@@ -91,6 +92,16 @@ const basePath = (
   (process.env.NODE_ENV === 'production' ? '/NEXT_APP_URL' : '')
 ).replace(/\/+$/, '')
 const STEPS = ['choose', 'inspect', 'correct', 'validate', 'review'] as const
+const selectionConditions = [
+  'all',
+  'failed',
+  'partial',
+  'failed_partial',
+  'pass',
+  'no_data',
+  'modified',
+  'pending',
+] as const
 const control =
   'rounded border border-default-300 bg-content1 px-3 py-2 text-sm disabled:opacity-50'
 // Firefox can restore a stale disabled state on native buttons before hydration.
@@ -164,6 +175,8 @@ export default function LocalQcEditorPage({
   const sequence = useRef(0)
   const latest = useRef<Record<string, number>>({})
   const viewportRange = useRef<{ start?: number; end?: number }>({})
+  const chartSelectionAnchor = useRef<string | null>(null)
+  const tableSelectionAnchor = useRef<string | null>(null)
   const [streams, setStreams] = useState<Stream[]>([])
   const [sources, setSources] = useState<{ id: string; name: string }[]>([])
   const [sourceId, setSourceId] = useState(initialSelection.sourceId)
@@ -347,6 +360,8 @@ export default function LocalQcEditorPage({
     setUploadStatus(null)
     latest.current = {}
     viewportRange.current = {}
+    chartSelectionAnchor.current = null
+    tableSelectionAnchor.current = null
     setBusy(false)
     setQcScope(null)
     setQcMessage('')
@@ -485,11 +500,16 @@ export default function LocalQcEditorPage({
     [request]
   )
   const selectRange = useCallback(
-    (start: number, end: number) => {
+    (start: number, end: number, mode?: 'add' | 'remove') => {
       if (busyRef.current) return
       invalidateViews()
-      setBrushSelection(true)
-      request('select', { start, end, focus: true })
+      setBrushSelection(!mode)
+      request(
+        'select',
+        stepRef.current === 3
+          ? { start, end, interval_mode: mode ?? 'replace' }
+          : { start, end, focus: true }
+      )
     },
     [invalidateViews, request]
   )
@@ -684,6 +704,32 @@ export default function LocalQcEditorPage({
       category,
       ...(qualityScopeRef.current === 'visible' ? viewportRange.current : {}),
     })
+  }
+
+  function selectTableObservation(
+    key: string,
+    mode: 'replace' | 'range' | 'toggle',
+    focus?: boolean
+  ) {
+    if (busyRef.current) return
+    const anchor = tableSelectionAnchor.current
+    tableSelectionAnchor.current = key
+    invalidateViews()
+    setBrushSelection(false)
+    if (mode === 'range') {
+      request('select', { add: tableSelectionRange(rows, anchor, key) })
+    } else if (mode === 'toggle') {
+      request('select', { toggle: [key] })
+    } else {
+      request('select', { keys: [key] })
+      if (focus)
+        performOperation('focus_observation', {
+          key,
+          duration: navigation?.range
+            ? navigation.range[1] - navigation.range[0]
+            : 604800000,
+        })
+    }
   }
 
   function refreshViews(state?: WorkspaceState) {
@@ -1732,14 +1778,34 @@ export default function LocalQcEditorPage({
               encoded={encoded}
               originalEncoded={encoded}
               selected={plotSelected}
-              onSelect={(keys) => {
-                if (busy) return
+              selectionModifiers={step === 3}
+              onSelect={(keys, mode) => {
+                if (busyRef.current) return
                 invalidateViews()
                 setBrushSelection(false)
-                request('select', {
-                  keys: keys.filter((key) => /^\d+$/.test(key)),
-                  focus: true,
-                })
+                const validKeys = keys.filter((key) => /^\d+$/.test(key))
+                if (step === 3) {
+                  const key = validKeys[0]
+                  const anchor = chartSelectionAnchor.current
+                  if (key) chartSelectionAnchor.current = key
+                  if (mode === 'range' && key) {
+                    request(
+                      'select',
+                      anchor
+                        ? { range_anchor: { anchor, target: key } }
+                        : { add: [key] }
+                    )
+                  } else {
+                    request(
+                      'select',
+                      mode === 'toggle'
+                        ? { toggle: validKeys }
+                        : { keys: validKeys }
+                    )
+                  }
+                } else {
+                  request('select', { keys: validKeys, focus: true })
+                }
               }}
               viewport={viewport}
             />
@@ -1839,6 +1905,28 @@ export default function LocalQcEditorPage({
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-1 [&_button]:h-7">
+                {step === 3 && (
+                  <select
+                    className="max-w-[65vw] rounded border border-default-200 bg-content1 px-2 py-1 text-xs"
+                    aria-label={t('qc.local.select_by')}
+                    value=""
+                    disabled={busy}
+                    onChange={(event) => {
+                      const category = event.target.value
+                      if (!category || busyRef.current) return
+                      invalidateViews()
+                      setBrushSelection(false)
+                      request('select', { category, ...viewportRange.current })
+                    }}
+                  >
+                    <option value="">{t('qc.local.select_by')}</option>
+                    {selectionConditions.map((category) => (
+                      <option key={category} value={category}>
+                        {t(`qc.local.selection_condition.${category}`)}
+                      </option>
+                    ))}
+                  </select>
+                )}
                 <Button
                   size="sm"
                   variant="flat"
@@ -1937,6 +2025,9 @@ export default function LocalQcEditorPage({
                   drafts={drafts}
                   constraints={stream?.constraints ?? []}
                   selected={tableSelected}
+                  onSelectObservation={
+                    step === 3 ? selectTableObservation : undefined
+                  }
                   onFocusRow={(key) => {
                     if (busy) return
                     if (step >= 3) {

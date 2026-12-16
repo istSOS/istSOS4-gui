@@ -25,6 +25,7 @@ export default function ObservationTable<
   columns,
   selected,
   onSelect,
+  onSelectCheckbox,
   page,
   onPage,
   renderCells,
@@ -40,6 +41,7 @@ export default function ObservationTable<
   columns: ObservationColumn[]
   selected: string[]
   onSelect: (keys: string[]) => void
+  onSelectCheckbox?: (key: string, range: boolean) => void
   page: number
   onPage: (page: number) => void
   renderCells: (row: Row, visible: (key: string) => boolean) => ReactNode
@@ -348,13 +350,25 @@ export default function ObservationTable<
                     aria-label={`${t('qc.select_row')} ${row.time}`}
                     checked={selectedKeys.has(row.key)}
                     disabled={disabled}
-                    onChange={() =>
+                    title={
+                      onSelectCheckbox
+                        ? t('qc.local.selection_checkbox_help')
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      if (onSelectCheckbox) {
+                        onSelectCheckbox(
+                          row.key,
+                          (event.nativeEvent as MouseEvent).shiftKey
+                        )
+                        return
+                      }
                       onSelect(
                         selectedKeys.has(row.key)
                           ? selected.filter((key) => key !== row.key)
                           : [...selected, row.key]
                       )
-                    }
+                    }}
                   />
                 </td>
                 {renderCells(row, visible)}

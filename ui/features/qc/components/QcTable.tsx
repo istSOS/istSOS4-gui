@@ -107,6 +107,7 @@ export default function QcTable({
   selected,
   onSelect,
   onFocusRow,
+  onSelectObservation,
   onEdit,
   onReview,
   disabled,
@@ -130,6 +131,11 @@ export default function QcTable({
   selected: string[]
   onSelect: (keys: string[]) => void
   onFocusRow?: (key: string) => void
+  onSelectObservation?: (
+    key: string,
+    mode: 'replace' | 'range' | 'toggle',
+    focus?: boolean
+  ) => void
   onEdit: (key: string, value: number | null) => void
   onReview: (keys: string[]) => void
   disabled: boolean
@@ -245,6 +251,10 @@ export default function QcTable({
       columns={columns}
       selected={selected}
       onSelect={onSelect}
+      onSelectCheckbox={
+        onSelectObservation &&
+        ((key, range) => onSelectObservation(key, range ? 'range' : 'toggle'))
+      }
       page={page}
       onPage={onPage}
       disabled={disabled}
@@ -262,9 +272,23 @@ export default function QcTable({
                 <button
                   type="button"
                   className="text-left tabular-nums hover:text-primary"
-                  onClick={() =>
-                    onFocusRow ? onFocusRow(row.key) : onSelect([row.key])
+                  title={
+                    onSelectObservation
+                      ? t('qc.local.selection_click_help')
+                      : undefined
                   }
+                  onClick={(event) => {
+                    if (onSelectObservation) {
+                      const mode =
+                        event.ctrlKey || event.metaKey
+                          ? 'toggle'
+                          : event.shiftKey
+                            ? 'range'
+                            : 'replace'
+                      onSelectObservation(row.key, mode, mode === 'replace')
+                    } else if (onFocusRow) onFocusRow(row.key)
+                    else onSelect([row.key])
+                  }}
                 >
                   <time
                     title={row.time}

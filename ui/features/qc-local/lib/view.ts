@@ -18,6 +18,20 @@ import { phenomenonTimeTimestamp } from '@/lib/phenomenonTime'
 
 export type ExactFields = Record<string, string>
 
+export function tableSelectionRange(
+  visibleRows: readonly Pick<QcRow, 'key'>[],
+  anchor: string | null,
+  key: string
+): string[] {
+  const start = visibleRows.findIndex((row) => row.key === anchor)
+  const end = visibleRows.findIndex((row) => row.key === key)
+  return start < 0 || end < 0
+    ? [key]
+    : visibleRows
+        .slice(Math.min(start, end), Math.max(start, end) + 1)
+        .map((row) => row.key)
+}
+
 /** Numeric/object tokens stay textual for exact display, including large IDs. */
 function exactValue(token?: string): unknown {
   if (token === undefined) return undefined

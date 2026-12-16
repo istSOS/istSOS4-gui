@@ -42,7 +42,7 @@ export type QcGraphViewport = {
   selectionExtent: [number, number] | null
   cadenceMs: number
   onChange: (start: number, end: number) => void
-  onRangeSelect: (start: number, end: number) => void
+  onRangeSelect: (start: number, end: number, mode?: 'add' | 'remove') => void
 }
 
 const verdicts = Object.keys(VERDICT_COLORS) as Verdict[]
@@ -102,6 +102,7 @@ export default function QcGraph({
   serviceMode = false,
   selected,
   onSelect,
+  selectionModifiers = false,
   encoded,
   originalEncoded,
   utcOffset,
@@ -118,7 +119,8 @@ export default function QcGraph({
   constraints?: Constraint[]
   serviceMode?: boolean
   selected: string[]
-  onSelect: (keys: string[]) => void
+  onSelect: (keys: string[], mode?: 'range' | 'toggle') => void
+  selectionModifiers?: boolean
   encoded: boolean
   originalEncoded: boolean
   utcOffset: number
@@ -142,6 +144,8 @@ export default function QcGraph({
   const chartRef = useRef<echarts.EChartsType | null>(null)
   const zoomRef = useRef<{ series: string; selection: string } | null>(null)
   const onSelectRef = useRef(onSelect)
+  const modifiersEnabled = useRef(selectionModifiers)
+  const brushMode = useRef<'add' | 'remove' | undefined>(undefined)
   const rowRef = useRef(rows)
   const brushSelectionRef = useRef<string[] | null>(null)
   const connectorsRef = useRef<Connector[]>([])
@@ -155,8 +159,9 @@ export default function QcGraph({
   useEffect(() => {
     viewportRef.current = viewport
     onSelectRef.current = onSelect
+    modifiersEnabled.current = selectionModifiers
     rowRef.current = rows
-  }, [onSelect, rows, viewport])
+  }, [onSelect, rows, viewport, selectionModifiers])
 
   useEffect(() => {
     if (!node.current) return
@@ -191,8 +196,16 @@ export default function QcGraph({
     })
     chart.on('click', (params) => {
       const data = params.data as unknown as [number, number, string]
-      if (Array.isArray(data) && typeof data[2] === 'string')
-        onSelectRef.current([data[2]])
+      if (!Array.isArray(data) || typeof data[2] !== 'string') return
+      const event = params.event?.event as MouseEvent | undefined
+      const mode = modifiersEnabled.current
+        ? event?.ctrlKey || event?.metaKey
+          ? 'toggle'
+          : event?.shiftKey
+            ? 'range'
+            : undefined
+        : undefined
+      onSelectRef.current([data[2]], mode)
     })
     chart.on('brush', (event: unknown) => {
       // The toolbox clear action emits `brush`, not `brushEnd`. Ignore the
@@ -207,12 +220,15 @@ export default function QcGraph({
       }
     })
     chart.on('brushEnd', (event: unknown) => {
+      const mode = modifiersEnabled.current ? brushMode.current : undefined
+      brushMode.current = undefined
       const range = (event as { areas?: { coordRange?: number[] }[] })
         .areas?.[0]?.coordRange
       if (viewportRef.current && range?.length === 2) {
         viewportRef.current.onRangeSelect(
           Math.min(...range),
-          Math.max(...range)
+          Math.max(...range),
+          mode
         )
         return
       }
@@ -459,7 +475,11 @@ export default function QcGraph({
             ...brushToolStyle(),
             type: ['lineX', 'clear'],
             title: {
-              lineX: t('observations.select_range'),
+              lineX: t(
+                selectionModifiers
+                  ? 'qc.local.selection_brush_help'
+                  : 'observations.select_range'
+              ),
               clear: t('qc.clear_selection'),
             },
           },
@@ -678,9 +698,11 @@ export default function QcGraph({
           showSymbol: true,
           // Mark sampled drift targets, and only the run edges for other previews.
           symbol: (value: unknown[]) =>
-            (previewRuns
-              ? Object.hasOwn(previewRuns, String(value[2]))
-              : proposedEdges.has(String(value[2])))
+            (
+              previewRuns
+                ? Object.hasOwn(previewRuns, String(value[2]))
+                : proposedEdges.has(String(value[2]))
+            )
               ? 'circle'
               : 'none',
           symbolSize: previewRuns ? 5 : 9,
@@ -708,6 +730,7 @@ export default function QcGraph({
     utcOffset,
     preview,
     previewRuns,
+    selectionModifiers,
     unit,
     editing,
     viewport,
@@ -717,7 +740,7 @@ export default function QcGraph({
   useEffect(() => {
     const chart = chartRef.current
     if (!chart) return
-    if (!selected.length)
+    if (!(viewport?.selectionCount ?? selected.length))
       chart.dispatchAction({
         type: 'takeGlobalCursor',
         key: 'brush',
@@ -735,7 +758,7 @@ export default function QcGraph({
     // A completed drag owns its cover until another selection replaces it.
     // Table selections must not inherit that range or its brush visual effects.
     if (
-      focusSelection &&
+      (focusSelection || (selectionModifiers && viewport)) &&
       (viewport
         ? !viewport.brushSelection
         : selected !== brushSelectionRef.current)
@@ -793,6 +816,7 @@ export default function QcGraph({
     originalEncoded,
     utcOffset,
     preview,
+    selectionModifiers,
     unit,
     viewport,
     t,
@@ -827,6 +851,14 @@ export default function QcGraph({
       <div
         ref={node}
         data-utc-offset={formatUtcOffset(utcOffset)}
+        onPointerDownCapture={(event) => {
+          brushMode.current =
+            event.ctrlKey || event.metaKey
+              ? 'remove'
+              : event.shiftKey
+                ? 'add'
+                : undefined
+        }}
         className="min-h-[230px] w-full flex-1"
         aria-label={t('qc.graph_label')}
       />
