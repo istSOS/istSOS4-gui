@@ -8,7 +8,7 @@ import {
   fromOffsetInput,
   toOffsetInput,
 } from '@/features/qc/lib/timezone'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -30,6 +30,24 @@ type Anchor = {
   pending: boolean
 }
 type Gap = { seconds: string; duration: DurationParts }
+const DRIFT_MODELS = ['linear', 'exponential', 'quadratic'] as const
+type DriftModel = (typeof DRIFT_MODELS)[number]
+type DriftEndpoint =
+  | { status: 'available'; draft: string; targeted: boolean; expected?: string }
+  | { status: 'absent' | 'ambiguous' | 'missing' }
+export type DriftDefinition = {
+  key: string
+  seconds?: string
+  targets?: number
+  segments?: number
+  endpoints?: Record<'initial' | 'final', DriftEndpoint>
+  difference?: string
+  compensation?: string
+  curve?: number[]
+  low?: string
+  high?: string
+  error?: string
+}
 export type CorrectionPreview = {
   operation: string
   commitMessage: string
@@ -109,7 +127,11 @@ export default function CorrectionToolbar({
   modified,
   disabled,
   utcOffset = 0,
-  interval,
+  selectionInterval,
+  selectionRevision,
+  workspaceRevision,
+  driftDefinition,
+  onDriftDefinition,
   pending = 0,
   preview,
   onRequest,
@@ -120,7 +142,14 @@ export default function CorrectionToolbar({
   modified: number
   disabled: boolean
   utcOffset?: number
-  interval?: [string, string]
+  selectionInterval?: [string, string] | null
+  selectionRevision?: number
+  workspaceRevision?: number
+  driftDefinition?: DriftDefinition | null
+  onDriftDefinition?: (
+    type: 'drift_definition',
+    payload: Record<string, unknown>
+  ) => void
   pending?: number
   preview: CorrectionPreview | null
   onRequest: (type: string, payload?: Record<string, unknown>) => void
@@ -138,10 +167,62 @@ export default function CorrectionToolbar({
   const [minInputs, setMinInputs] = useState('1')
   const [gap, setGap] = useState('')
   const [qcPassedOnly, setQcPassedOnly] = useState(false)
-  const [driftStart, setDriftStart] = useState(interval?.[0] ?? '')
-  const [driftEnd, setDriftEnd] = useState(interval?.[1] ?? '')
+  const [driftStart, setDriftStart] = useState('')
+  const [driftEnd, setDriftEnd] = useState('')
+  const [driftModel, setDriftModel] = useState<DriftModel>('linear')
   const [initial, setInitial] = useState('0')
   const [final, setFinal] = useState('0')
+  const [curvature, setCurvature] = useState('1')
+  const [midpoint, setMidpoint] = useState('0')
+  const useSelectedInterval = () => {
+    setDriftStart(selectionInterval?.[0] ?? '')
+    setDriftEnd(selectionInterval?.[1] ?? '')
+  }
+  const driftParameters = useMemo(
+    () => ({
+      start: driftStart,
+      end: driftEnd,
+      model: driftModel,
+      initial,
+      final,
+      ...(driftModel === 'exponential' ? { curvature } : {}),
+      ...(driftModel === 'quadratic' ? { midpoint } : {}),
+    }),
+    [driftStart, driftEnd, driftModel, initial, final, curvature, midpoint]
+  )
+  const driftKey = JSON.stringify([
+    selectionRevision,
+    workspaceRevision,
+    driftParameters,
+  ])
+  const definition = driftDefinition?.key === driftKey ? driftDefinition : null
+  useEffect(() => {
+    if (
+      open !== 'drift' ||
+      !selected ||
+      !driftStart ||
+      !driftEnd ||
+      !onDriftDefinition
+    )
+      return
+    const timer = setTimeout(
+      () =>
+        onDriftDefinition('drift_definition', {
+          key: driftKey,
+          parameters: driftParameters,
+        }),
+      150
+    )
+    return () => clearTimeout(timer)
+  }, [
+    open,
+    selected,
+    driftStart,
+    driftEnd,
+    onDriftDefinition,
+    driftKey,
+    driftParameters,
+  ])
   const [anchors, setAnchors] = useState<
     { left_time: string; right_time: string }[]
   >([])
@@ -273,7 +354,10 @@ export default function CorrectionToolbar({
               size="sm"
               variant="flat"
               isDisabled={disabled || !selected}
-              onPress={() => setOpen(operation)}
+              onPress={() => {
+                if (operation === 'drift') useSelectedInterval()
+                setOpen(operation)
+              }}
             >
               {label(operation)}
             </Button>
@@ -601,6 +685,22 @@ export default function CorrectionToolbar({
                     ) : (
                       <>
                         <p>{t('qc.local.drift_help')}</p>
+                        <label className="flex flex-col gap-1">
+                          {t('qc.drift_model')}
+                          <select
+                            className="rounded border border-default-200 bg-content1 p-1"
+                            value={driftModel}
+                            onChange={(event) =>
+                              setDriftModel(event.target.value as DriftModel)
+                            }
+                          >
+                            {DRIFT_MODELS.map((model) => (
+                              <option key={model} value={model}>
+                                {t(`qc.drift_${model}`)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
                         {(
                           [
                             ['start', driftStart, setDriftStart],
@@ -615,6 +715,11 @@ export default function CorrectionToolbar({
                               step="0.001"
                               className="rounded border border-default-200 bg-content1 p-1"
                               value={toOffsetInput(current, utcOffset)}
+                              title={
+                                current
+                                  ? formatObservationTime(current, utcOffset)
+                                  : undefined
+                              }
                               onChange={(e) =>
                                 change(
                                   fromOffsetInput(e.target.value, utcOffset)
@@ -623,23 +728,167 @@ export default function CorrectionToolbar({
                             />
                           </label>
                         ))}
+                        <Button
+                          size="sm"
+                          variant="flat"
+                          isDisabled={!selectionInterval}
+                          onPress={useSelectedInterval}
+                        >
+                          {t('qc.local.drift_use_selection')}
+                        </Button>
                         {(
                           [
                             ['initial', initial, setInitial],
                             ['final', final, setFinal],
+                            ...(driftModel === 'exponential'
+                              ? [
+                                [
+                                  'curvature',
+                                  curvature,
+                                  setCurvature,
+                                ] as const,
+                              ]
+                              : []),
+                            ...(driftModel === 'quadratic'
+                              ? [['midpoint', midpoint, setMidpoint] as const]
+                              : []),
                           ] as const
-                        ).map(([key, current, change]) => (
-                          <label key={key} className="flex flex-col gap-1">
-                            {t(`qc.local.drift_${key}`)}
-                            <input
-                              className="rounded border border-default-200 bg-content1 p-2"
-                              aria-label={t(`qc.local.drift_${key}`)}
-                              value={current}
-                              onChange={(e) => change(e.target.value)}
-                              inputMode="decimal"
-                            />
-                          </label>
-                        ))}
+                        ).map(([key, current, change]) => {
+                          const endpoint =
+                            key === 'initial' || key === 'final'
+                              ? definition?.endpoints?.[key]
+                              : undefined
+                          return (
+                            <div key={key} className="space-y-1">
+                              <label className="flex flex-col gap-1">
+                                {t(`qc.local.drift_${key}`)}
+                                <input
+                                  className="rounded border border-default-200 bg-content1 p-2"
+                                  aria-label={t(`qc.local.drift_${key}`)}
+                                  value={current}
+                                  onChange={(e) => change(e.target.value)}
+                                  inputMode="decimal"
+                                />
+                              </label>
+                              {endpoint?.status === 'available' ? (
+                                <p className="break-all tabular-nums">
+                                  {t('qc.local.drift_endpoint_draft', {
+                                    value: endpoint.draft,
+                                  })}
+                                  {' · '}
+                                  {t('qc.local.drift_endpoint_expected', {
+                                    value: endpoint.expected ?? '—',
+                                  })}
+                                  {!endpoint.targeted && (
+                                    <>
+                                      {' '}
+                                      ·{' '}
+                                      {t('qc.local.drift_endpoint_unselected')}
+                                    </>
+                                  )}
+                                </p>
+                              ) : (
+                                endpoint && (
+                                  <p className="text-warning-700">
+                                    {t(
+                                      `qc.local.drift_endpoint_${endpoint.status}`
+                                    )}
+                                  </p>
+                                )
+                              )}
+                            </div>
+                          )
+                        })}
+                        <div aria-live="polite">
+                          {definition?.difference !== undefined && (
+                            <p className="break-all tabular-nums">
+                              {t('qc.local.drift_difference', {
+                                value: definition.difference,
+                              })}
+                            </p>
+                          )}
+                          {definition?.seconds !== undefined && (
+                            <p>
+                              {t('qc.local.drift_duration', {
+                                seconds: definition.seconds,
+                              })}{' '}
+                              ·{' '}
+                              {t('qc.local.drift_targets', {
+                                count: definition.targets,
+                              })}
+                            </p>
+                          )}
+                          {definition?.error && (
+                            <p className="text-danger">{definition.error}</p>
+                          )}
+                          {(definition?.segments ?? 0) > 1 && (
+                            <p className="text-warning-700">
+                              {t('qc.local.drift_discontinuous')}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-1">
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            isDisabled={
+                              disabled || definition?.compensation === undefined
+                            }
+                            onPress={() => {
+                              if (definition?.compensation === undefined) return
+                              setInitial('0')
+                              setFinal(definition.compensation)
+                            }}
+                          >
+                            {t('qc.local.drift_compensate')}
+                          </Button>
+                          <p>{t('qc.local.drift_compensation_help')}</p>
+                        </div>
+                        {definition?.curve && (
+                          <figure className="rounded border border-default-200 p-2">
+                            <figcaption className="flex flex-wrap justify-between gap-x-2">
+                              <span className="font-medium">
+                                {t('qc.local.drift_curve_preview')}
+                              </span>
+                              <span className="tabular-nums">
+                                {definition.low === definition.high
+                                  ? definition.low
+                                  : `${definition.low} … ${definition.high}`}
+                              </span>
+                            </figcaption>
+                            <svg
+                              viewBox="0 0 320 60"
+                              className="my-1 h-16 w-full text-primary"
+                              role="img"
+                              aria-label={t('qc.local.drift_curve_range', {
+                                low: definition.low,
+                                high: definition.high,
+                              })}
+                            >
+                              <path
+                                d="M 2 2 V 58 H 318"
+                                fill="none"
+                                stroke="currentColor"
+                                opacity=".3"
+                              />
+                              <polyline
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                points={definition.curve
+                                  .map(
+                                    (y, index, curve) =>
+                                      `${2 + (316 * index) / (curve.length - 1)},${56 - 52 * y}`
+                                  )
+                                  .join(' ')}
+                              />
+                            </svg>
+                            <div className="flex justify-between">
+                              <span>{t('qc.local.drift_start')}</span>
+                              <span>{t('qc.local.drift_end')}</span>
+                            </div>
+                          </figure>
+                        )}
                       </>
                     )}
                   </div>
@@ -648,7 +897,13 @@ export default function CorrectionToolbar({
                   <Button
                     size="sm"
                     color="primary"
-                    isDisabled={disabled || !valid(open ?? 'set')}
+                    isDisabled={
+                      disabled ||
+                      !selected ||
+                      !valid(open ?? 'set') ||
+                      (open === 'drift' &&
+                        (!definition?.curve || !definition.targets))
+                    }
                     onPress={() => {
                       const operation = open ?? 'set'
                       setOpen(null)
@@ -678,12 +933,7 @@ export default function CorrectionToolbar({
                               anchors,
                             }
                             : operation === 'drift'
-                              ? {
-                                start: driftStart,
-                                end: driftEnd,
-                                initial,
-                                final,
-                              }
+                              ? driftParameters
                               : { value, a, b },
                       })
                     }}
@@ -711,26 +961,6 @@ export default function CorrectionToolbar({
           <strong>
             {t('qc.local.preview_correction')} · {label(preview.operation)}
           </strong>
-          {preview.operation !== 'interpolate' &&
-            !preview.operation.startsWith('reference_') &&
-            !preview.review && (
-              <span>
-                {' '}
-                {Object.entries(preview.parameters)
-                  .map(
-                    ([key, v]) =>
-                      `${key}=${typeof v === 'object' ? JSON.stringify(v) : v}`
-                  )
-                  .join(' · ')}
-              </span>
-            )}
-          <p>
-            {t('qc.local.preview_counts', {
-              affected: preview.affected,
-              skipped: preview.skipped,
-              revalidation: preview.revalidation,
-            })}
-          </p>
           {preview.review && (
             <div className="space-y-1">
               {!!preview.review.overrides && (

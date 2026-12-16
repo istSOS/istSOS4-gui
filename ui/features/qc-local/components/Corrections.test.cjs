@@ -16,6 +16,7 @@ function compile(filename, mock = {}) {
     if (name === 'react')
       return {
         useEffect() {},
+        useMemo: (compute) => compute(),
         useRef: (value) => ({ current: value }),
         useState: (value) => {
           value = stateOverrides.has(stateCells.length)
@@ -156,6 +157,147 @@ test('all correction operations open the same compact native configuration dialo
     assert.equal(button.props.isDisabled, false)
     button.props.onPress()
     assert.equal(stateCells[0].value, operation)
+  }
+})
+
+test('drift opens at the selection, keeps manual bounds across models and restores current bounds', () => {
+  const requests = []
+  const selectionInterval = [
+    '2025-01-01T00:01:07.123456789Z',
+    '2025-01-01T00:05:14Z',
+  ]
+  const render = (overrides = {}) => {
+    stateCells.length = 0
+    return nodes(
+      Toolbar({
+        selected: 3,
+        modified: 0,
+        disabled: false,
+        utcOffset: 60,
+        selectionInterval,
+        selectionRevision: 7,
+        preview: null,
+        onRequest: (...args) => requests.push(args),
+        ...overrides,
+      })
+    )
+  }
+  const button = (all, key) =>
+    all.find((node) => node.type === Button && node.props.children === key)
+  const inputs = (all) =>
+    all.filter(
+      (node) => node.type === 'input' && node.props.type === 'datetime-local'
+    )
+  const save = () => {
+    stateOverrides = new Map(
+      stateCells.map(({ value }, index) => [index, value])
+    )
+  }
+  try {
+    assert.equal(
+      button(render({ selected: 0 }), 'qc.local.correction_drift').props
+        .isDisabled,
+      true
+    )
+    button(render(), 'qc.local.correction_drift').props.onPress()
+    save()
+    let all = render()
+    assert.deepEqual(
+      inputs(all).map((node) => node.props.value),
+      ['2025-01-01T01:01:07.123', '2025-01-01T01:05:14.000']
+    )
+    inputs(all)[1].props.onChange({ target: { value: '2025-01-01T01:04:00' } })
+    save()
+    for (const [model, parameter] of [
+      ['exponential', 'curvature'],
+      ['quadratic', 'midpoint'],
+    ]) {
+      render()
+        .find((node) => node.type === 'select')
+        .props.onChange({ target: { value: model } })
+      save()
+      all = render()
+      assert.equal(inputs(all)[1].props.value, '2025-01-01T01:04:00.000')
+      assert.ok(
+        all.some(
+          (node) => node.props['aria-label'] === `qc.local.drift_${parameter}`
+        )
+      )
+      assert.equal(
+        button(all, 'qc.local.preview_correction').props.isDisabled,
+        true
+      )
+    }
+    const updated = ['2025-01-01T00:02:00Z', '2025-01-01T00:06:00Z']
+    button(
+      render({ selectionInterval: updated }),
+      'qc.local.drift_use_selection'
+    ).props.onPress()
+    save()
+    const parameters = {
+      start: updated[0],
+      end: updated[1],
+      model: 'quadratic',
+      initial: '0',
+      final: '0',
+      midpoint: '0',
+    }
+    all = render({
+      selectionInterval: updated,
+      driftDefinition: {
+        key: JSON.stringify([7, null, parameters]),
+        targets: 3,
+        curve: [0.5, 0.5],
+        compensation: '-8.1234567890123456789',
+        segments: 2,
+        endpoints: {
+          initial: {
+            status: 'available',
+            draft: '10',
+            expected: '10',
+            targeted: true,
+          },
+          final: {
+            status: 'available',
+            draft: '18.1234567890123456789',
+            targeted: true,
+          },
+        },
+      },
+    })
+    assert.deepEqual(
+      inputs(all).map((node) => node.props.value),
+      ['2025-01-01T01:02:00.000', '2025-01-01T01:06:00.000']
+    )
+    assert.ok(all.some((node) => node.type === 'polyline'))
+    assert.deepEqual(requests, [])
+    assert.ok(
+      all.some((node) => node.props.children === 'qc.local.drift_discontinuous')
+    )
+    button(all, 'qc.local.drift_compensate').props.onPress()
+    save()
+    parameters.final = '-8.1234567890123456789'
+    all = render({
+      selectionInterval: updated,
+      driftDefinition: {
+        key: JSON.stringify([7, null, parameters]),
+        targets: 3,
+        curve: [1, 0],
+      },
+    })
+    assert.equal(
+      all.find((node) => node.props['aria-label'] === 'qc.local.drift_final')
+        .props.value,
+      parameters.final
+    )
+    assert.deepEqual(requests, [])
+    button(all, 'qc.local.preview_correction').props.onPress()
+    assert.deepEqual(requests, [
+      ['correction_preview', { operation: 'drift', parameters }],
+    ])
+  } finally {
+    stateOverrides = new Map()
+    stateCells.length = 0
   }
 })
 

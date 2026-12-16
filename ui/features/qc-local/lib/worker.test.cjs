@@ -154,6 +154,11 @@ function fixture({
         if (failCorrection) throw Error('invalid correction')
         return '{"affected":1}'
       }
+      if (code.includes('workspace.drift_definition')) {
+        assert.deepEqual(Object.keys(payload), ['parameters'])
+        if (!payload.parameters.start) throw Error('ValueError: Choose a valid timestamp')
+        return '{"seconds":"2","targets":3,"curve":[0,1]}'
+      }
       if (code.includes('workspace.correction_quality_values'))
         return '[[3,"2"]]'
       if (code.includes('workspace.apply_correction'))
@@ -418,6 +423,26 @@ test('correction previews, quality classification and apply reuse the workspace 
   app.send('navigate', { mode: 'browse', action: 'first' }, 32)
   assert.equal((await app.wait('navigate')).result.mode, 'browse')
 })
+test('drift definition reports counts and recoverable errors without applying a correction', async () => {
+  const app = fixture()
+  await app.load()
+  app.send(
+    'drift_definition',
+    { key: 'valid', parameters: { start: '2025-01-01T00:00:00Z' } },
+    34
+  )
+  const { result } = await app.wait('drift_definition')
+  assert.deepEqual(
+    { ...result, curve: Array.from(result.curve) },
+    { key: 'valid', seconds: '2', targets: 3, curve: [0, 1] }
+  )
+  app.send('drift_definition', { key: 'invalid', parameters: {} }, 35)
+  const failure = await app.wait('drift_definition', (event) => event.id === 35)
+  assert.equal(failure.result.key, 'invalid')
+  assert.equal(failure.result.error, 'Choose a valid timestamp')
+  assert.deepEqual(app.operationPayloads, [])
+})
+
 test('correction failure retains the loaded workspace and reports a recoverable error', async () => {
   const app = fixture({ failCorrection: true })
   await app.load()

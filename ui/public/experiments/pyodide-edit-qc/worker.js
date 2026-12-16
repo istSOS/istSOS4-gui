@@ -238,6 +238,10 @@ async function handle(data) {
       checkpoint()
       post(id, type, preview)
     }
+    else if (type === 'drift_definition') {
+      const { key, parameters } = payload
+      post(id, type, { key, ...await call(type, { parameters }) })
+    }
     else if (['navigate', 'inspection_context', 'discard_correction', 'reset_workspace', 'focus_observation'].includes(type)) post(id, type, await call(type, payload))
     else if (['series', 'page', 'select', 'filter', 'overview', 'operation_message', 'persistence_page'].includes(type)) post(id, type, await call(type, payload))
     else if (type === 'release') post(id, 'released', pyodide ? await call('release') : {})
@@ -252,6 +256,8 @@ async function handle(data) {
     } else if (type === 'qc') {
       await call('abort_qc').catch(() => {})
       post(id, controller?.signal.aborted ? 'qc-cancelled' : 'qc-error', errorMessage(error))
+    } else if (type === 'drift_definition') {
+      post(id, type, { key: payload.key, error: errorMessage(error) })
     } else if (['apply_correction', 'correction_preview', 'reset_workspace', 'navigate', 'inspection_context', 'focus_observation', 'select', 'filter', 'operation_message', 'persistence_page', 'remove_reference','commit_groups','commit_observations','commit_operations','edit_operation_message','bulk_page','upload_command'].includes(type)) {
       if (['correction_preview','apply_correction'].includes(type)) await call('discard_correction').catch(() => {})
       post(id, 'operation-error', {operation:type,message:errorMessage(error)})

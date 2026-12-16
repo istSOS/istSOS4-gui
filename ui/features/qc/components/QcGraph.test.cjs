@@ -461,6 +461,17 @@ function tooltipTable(html) {
   )
 }
 
+test('drift preview breaks between sampled points from different corrected runs', (t) => {
+  const { series } = mount(t, {
+    preview: { 49: 63, 50: 65 },
+    previewRuns: { 49: 0, 50: 1 },
+  })
+  const proposal = series('qc-proposed').option
+  const right = proposal.data.findIndex((point) => point[2] === '50')
+  assert.deepEqual(proposal.data[right - 1], [rows[50].ts, null, null])
+  assert.equal(proposal.symbol(proposal.data[right]), 'circle')
+})
+
 test('inspect tooltip hides proposed values and decodes recorded quality', (t) => {
   const { chart } = mount(t, {
     constraints: [

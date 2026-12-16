@@ -70,6 +70,9 @@ def default_message(operation, parameters):
             text += f"; max gap={compact_number(parameters['max_gap_seconds'])}s"
     elif operation == 'drift':
         text = f"Drift {compact_number(parameters['initial'])} to {compact_number(parameters['final'])}; {parameters['start']} to {parameters['end']}"
+        if (model := parameters.get('model', 'linear')) != 'linear':
+            key = 'curvature' if model == 'exponential' else 'midpoint'
+            text = f"{model.capitalize()} {text}; {key}={compact_number(parameters[key])}"
     elif operation == 'missing':
         text = 'Set result missing'
     elif operation == 'reject':

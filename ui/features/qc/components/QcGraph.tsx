@@ -106,6 +106,7 @@ export default function QcGraph({
   originalEncoded,
   utcOffset,
   preview,
+  previewRuns,
   unit,
   editing = false,
   viewport,
@@ -122,6 +123,7 @@ export default function QcGraph({
   originalEncoded: boolean
   utcOffset: number
   preview?: Record<string, number | null>
+  previewRuns?: Record<string, number>
   unit?: string
   /** Correction step: tooltips open on click only, never on hover. */
   editing?: boolean
@@ -400,6 +402,19 @@ export default function QcGraph({
         .filter((_, i) => proposed[i] && (!proposed[i - 1] || !proposed[i + 1]))
         .map((row) => row.key)
     )
+    const proposedData = rows.flatMap((row, i) => {
+      const current = previewRuns?.[row.key]
+      const previous = i > 0 ? previewRuns?.[rows[i - 1].key] : undefined
+      const point = [row.ts, preview?.[row.key] ?? null, row.key]
+      // The uncorrected row separating two runs may have been dropped by downsampling.
+      if (
+        current !== undefined &&
+        previous !== undefined &&
+        current !== previous
+      )
+        return [[row.ts, null, null], point]
+      return [point]
+    })
     const option: echarts.EChartsOption = {
       animation: false,
       // Keep hover highlights on the same canvas as their current geometry,
@@ -659,18 +674,16 @@ export default function QcGraph({
           id: 'qc-proposed',
           name: t('qc.workflow.proposed'),
           type: 'line',
-          data: rows.map((row) => [
-            row.ts,
-            preview && Object.hasOwn(preview, row.key)
-              ? preview[row.key]
-              : null,
-            row.key,
-          ]),
+          data: proposedData,
           showSymbol: true,
-          // Round markers only where a previewed run starts or ends.
+          // Mark sampled drift targets, and only the run edges for other previews.
           symbol: (value: unknown[]) =>
-            proposedEdges.has(value[2] as string) ? 'circle' : 'none',
-          symbolSize: 9,
+            (previewRuns
+              ? Object.hasOwn(previewRuns, String(value[2]))
+              : proposedEdges.has(String(value[2])))
+              ? 'circle'
+              : 'none',
+          symbolSize: previewRuns ? 5 : 9,
           connectNulls: false,
           silent: true,
           lineStyle: { type: [2, 2], width: 1.2, color: '#000' },
@@ -694,6 +707,7 @@ export default function QcGraph({
     originalEncoded,
     utcOffset,
     preview,
+    previewRuns,
     unit,
     editing,
     viewport,

@@ -419,9 +419,12 @@ class Workspace:
     def selection_summary(self):
         visible = self.visible_order()
         positions = np.flatnonzero(self.selected[visible])
-        valid_times = self.times[self.selected & (self.times != pd.NaT.value)]
+        valid_times = self.times[self.selected & self.window & (self.times != pd.NaT.value)]
+        bounds = (int(valid_times.min()), int(valid_times.max())) if len(valid_times) else None
         return {'count': int(np.count_nonzero(self.selected)),
-                'extent': [float(valid_times.min() / 1e6), float(valid_times.max() / 1e6)] if len(valid_times) else None,
+                'extent': [value / 1e6 for value in bounds] if bounds else None,
+                'interval': [pd.Timestamp(value, tz='UTC').isoformat() for value in bounds] if bounds else None,
+                'revision': self.selection_revision,
                 'offset': int(positions[0]) if len(positions) else 0,
                 'key': str(visible[positions[0]]) if len(positions) else None}
 
@@ -465,6 +468,11 @@ class Workspace:
         if not len(ids):
             return {'points': points, 'exact': True, 'visibleCount': 0, 'observations': [], 'qualityBuckets': [], 'originalQualityBuckets': [], 'reviewBuckets': [], 'drafts': {}}
         times = self.times[ids]
+        drift_runs = None
+        if self.correction is not None and self.correction.operation == 'drift':
+            # Keep sampled proposal points from different runs disconnected.
+            drift_runs = np.zeros(self.count, dtype='int32')
+            drift_runs[ids] = np.cumsum(~self.correction.touched[ids], dtype='int32')
         # M4 per temporal bucket. Reserve one separator per bucket for conservative gaps.
         exact = len(ids) * 2 <= budget
         # Keep selected markers visible even when M4 would omit their samples.
@@ -500,6 +508,10 @@ class Workspace:
                         selected = sorted(set(selected + [int(finite_source[np.argmin(source_values[finite_source])]), int(finite_source[np.argmax(source_values[finite_source])])]))
                     source_missing = np.flatnonzero(~np.isfinite(source_values))
                     if len(source_missing): selected = sorted(set(selected + [int(source_missing[0])]))
+                if drift_runs is not None:
+                    affected = np.flatnonzero(self.correction.touched[group])
+                    if len(affected):
+                        selected = sorted(set(selected + [int(affected[0]), int(affected[-1])]))
             # Keep an explicit missing sample and an inferred gap within a bucket.
             missing = np.flatnonzero(~np.isfinite(ys))
             if not exact and len(missing):
@@ -528,6 +540,8 @@ class Workspace:
             points.sort(key=lambda point: point[0])
         return {'points': points, 'exact': exact, 'visibleCount': len(ids), 'observations': observations, 'qualityBuckets': quality_buckets, 'originalQualityBuckets': original_buckets, 'reviewBuckets': review_buckets,
                 'drafts': self.draft_rows([row[0] for row in observations]),
+                **({'previewRuns': {str(row[0]): int(drift_runs[row[0]]) for row in observations if self.correction.touched[row[0]]}}
+                   if drift_runs is not None else {}),
                 'previewTokens': {str(row[0]): self.correction.tokens.get(row[0], self.exact_row(row[0]).get('result', 'null')) for row in observations if self.correction is not None and self.correction.touched[row[0]]},
                 'preview': {str(row[0]): float(self.correction.values[row[0]]) if np.isfinite(self.correction.values[row[0]]) else None for row in observations if self.correction is not None and self.correction.touched[row[0]]}}
 
@@ -618,6 +632,10 @@ class Workspace:
         prepared = Review(self, parameters or {}, commit_message) if operation == 'human_review' else Preview(self, operation, parameters or {}, commit_message)
         self.correction = prepared
         return prepared.summary
+
+    def drift_definition(self, parameters):
+        from corrections import drift_definition
+        return drift_definition(self, parameters)
 
     def operation_message(self, operation, parameters=None, slots=None, scope=None):
         from provenance import default_message, qc_parameters, message

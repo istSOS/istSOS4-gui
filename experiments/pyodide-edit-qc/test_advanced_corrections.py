@@ -1,5 +1,6 @@
 """Step 3B science and atomicity using the pinned local engine; no benchmarks."""
 import unittest
+import math
 from decimal import Decimal
 from unittest.mock import patch
 import numpy as np
@@ -10,6 +11,117 @@ from test_corrections import apply
 
 class AdvancedCorrectionTests(unittest.TestCase):
     checks = [{'type': 'flagRange', 'min': 0, 'max': 100}]
+
+    def test_drift_endpoints_and_segments_follow_the_current_draft_and_explicit_rows(self):
+        w = fixture([10, None, 18, 30], self.checks, irregular=True)
+        w.select(keys=['2'])
+        apply(w, 'offset', {'b': '0.1234567890123456789'})
+        w.select(keys=['0', '1', '2'])
+        start, end = w.selection_summary()['interval']
+        params = dict(start=start, end=end, initial='0', final='-2', model='quadratic', midpoint='1')
+        result = w.drift_definition(params)
+        self.assertEqual(result['targets'], 3)
+        self.assertEqual(result['segments'], 1)  # Includes an explicitly selected missing value and irregular times.
+        self.assertEqual(result['endpoints']['initial']['draft'], '10')
+        self.assertEqual(result['endpoints']['final']['draft'], '18.1234567890123456789')
+        self.assertEqual(result['endpoints']['final']['expected'], '16.1234567890123456789')
+        self.assertEqual(result['difference'], '8.1234567890123456789')
+        self.assertEqual(result['compensation'], '-8.1234567890123456789')
+        w.select(keys=['0', '2'])
+        result = w.drift_definition(dict(params, final=result['compensation']))
+        self.assertEqual(result['segments'], 2)
+        self.assertEqual(result['targets'], 2)
+        self.assertEqual(Decimal(result['endpoints']['final']['expected']), Decimal(10))
+        self.assertIsNone(w.correction)
+        self.assertEqual(len(w.provenance), 1)
+
+        stamp = lambda i: pd.Timestamp(int(w.times[i]), tz='UTC').isoformat()
+        missing = w.drift_definition(dict(params, end=stamp(1)))
+        self.assertEqual(missing['endpoints']['final']['status'], 'missing')
+        self.assertNotIn('compensation', missing)
+        self.assertEqual(w.drift_definition(dict(params, end='2025-01-01T00:02:15Z'))['endpoints']['final']['status'], 'absent')
+        unselected = w.drift_definition(dict(params, end=stamp(3)))
+        self.assertEqual(unselected['endpoints']['final'], {'status': 'available', 'draft': '30', 'targeted': False, 'expected': '30'})
+        self.assertNotIn('compensation', unselected)
+
+    def test_drift_preview_preserves_the_break_across_an_unsampled_unselected_row(self):
+        values = [8, 12] * 100
+        values[101] = 10
+        w = fixture(values, self.checks)
+        w.select(keys=[str(i) for i in range(200) if i != 101])
+        start, end = w.selection_summary()['interval']
+        params = dict(start=start, end=end, initial='1', final='1')
+        self.assertEqual(w.drift_definition(params)['segments'], 2)
+        w.correction_preview('drift', params)
+        series = w.series(budget=100)
+        self.assertNotIn('101', series['preview'])
+        self.assertNotIn(101, [point[2] for point in series['points'] if len(point) == 3])
+        self.assertEqual(set(series['previewRuns'].values()), {0, 1})
+        self.assertEqual(series['previewRuns'].keys(), series['preview'].keys())
+        np.testing.assert_equal(w.values, values)
+        w.discard_correction()
+        self.assertNotIn('previewRuns', w.series(budget=100))
+
+    def test_drift_models_use_selected_elapsed_time_and_preview_is_read_only(self):
+        w = fixture([10, 10, 10, None, 10, 10], self.checks, irregular=True)
+        self.assertIsNone(w.selection_summary()['interval'])
+        w.select(keys=['1'])
+        start, end = w.selection_summary()['interval']
+        self.assertEqual(start, end)
+        params = dict(start=start, end=end, initial='1', final='5')
+        self.assertEqual(w.drift_definition(params)['seconds'], '0')
+        with self.assertRaises(ValueError):
+            w.correction_preview('drift', params)
+
+        w.select(keys=['0', '1', '3', '4'])
+        start, end = w.selection_summary()['interval']
+        self.assertEqual([start, end], [pd.Timestamp(int(w.times[i]), tz='UTC').isoformat() for i in [0, 4]])
+        params.update(start=start, end=end)
+        duration = int(w.times[4]) - int(w.times[0])
+        ratio = (int(w.times[1]) - int(w.times[0])) / duration
+        before = w.values.copy()
+        for model, extra, delta in [
+            ('linear', {}, 4 * ratio),
+            ('exponential', {'curvature': '2'}, 4 * math.expm1(2 * ratio) / math.expm1(2)),
+            ('quadratic', {'midpoint': '7'}, 4 * ratio + 16 * ratio * (1-ratio)),
+        ]:
+            with self.subTest(model=model):
+                parameters = dict(params, model=model, **extra)
+                definition = w.drift_definition(parameters)
+                self.assertEqual(definition['targets'], 4)
+                self.assertEqual(float(definition['seconds']), duration / 1e9)
+                self.assertTrue(all(0 <= y <= 1 for y in definition['curve']))
+                self.assertIsNone(w.correction)
+                preview = w.correction_preview('drift', parameters)
+                self.assertEqual(preview['affected'], 3)
+                self.assertEqual(preview['reasons']['missing_or_invalid'], 1)
+                series = w.series()['preview']
+                self.assertEqual(set(series), {'0', '1', '4'})
+                self.assertAlmostEqual(series['1'], 11 + delta)
+                self.assertEqual([series['0'], series['4']], [11, 15])
+                w.discard_correction()
+                np.testing.assert_equal(w.values, before)
+                self.assertFalse(w.provenance)
+        # A manual end strictly before the selection end excludes that selected row.
+        params['end'] = pd.Timestamp(int(w.times[3]), tz='UTC').isoformat()
+        summary, _ = apply(w, 'drift', dict(params, model='quadratic', midpoint='7'))
+        self.assertEqual(summary['reasons']['outside_interval'], 1)
+        self.assertEqual(summary['affected'], 2)
+        self.assertEqual(w.values[[2, 4, 5]].tolist(), [10, 10, 10])
+        self.assertEqual(w.provenance[-1]['parameters']['midpoint'], '7')
+
+    def test_drift_exponential_handles_extreme_curvature_and_rejects_bad_parameters(self):
+        w = fixture([10, 10, 10], self.checks)
+        w.select(all=True)
+        start, end = w.selection_summary()['interval']
+        params = dict(start=start, end=end, initial='0', final='1', model='exponential')
+        for curvature, expected in [('0', 10.5), ('1e-300', 10.5), ('1e300', 10), ('-1e300', 11)]:
+            w.correction_preview('drift', dict(params, curvature=curvature))
+            self.assertAlmostEqual(w.correction.values[1], expected)
+        for value in ['', 'NaN', 'Infinity']:
+            self.assertIn('error', w.drift_definition(dict(params, curvature=value)))
+            with self.assertRaises(ValueError):
+                w.correction_preview('drift', dict(params, curvature=value))
 
     def test_interpolation_uses_time_and_handles_missing_disjoint_intervals(self):
         w = fixture([0, None, 20, 100, 40, None, 60], self.checks, irregular=True)

@@ -40,6 +40,103 @@ def decimal_context(context, operands):
     context.prec = max(50, sum(len(p.as_tuple().digits) + abs(p.as_tuple().exponent) for p in operands) + max(abs(p.adjusted()) for p in operands) + 20)
 
 
+def drift_interval(parameters):
+    return timestamp_ns(parameters.get('start')), timestamp_ns(parameters.get('end'))
+
+
+def drift_curve(parameters):
+    model = parameters.get('model', 'linear')
+    if model not in ('linear', 'exponential', 'quadratic'):
+        raise ValueError('Choose a drift model')
+    keys = ('initial', 'final')
+    if model != 'linear':
+        keys += ('curvature' if model == 'exponential' else 'midpoint',)
+    offsets = {key: decimal(parameters.get(key)) for key in keys}
+    initial, final = offsets['initial'], offsets['final']
+
+    def delta(ratio):
+        if ratio == 0: return Decimal(0)
+        if ratio == 1: return final - initial
+        if model == 'exponential' and (c := offsets['curvature']):
+            # Equivalent to expm1(c*r)/expm1(c), with nonpositive exponents.
+            if c > 0:
+                ratio = (c * (ratio - 1)).exp() * (1 - (-c * ratio).exp()) / (1 - (-c).exp())
+            else:
+                ratio = (1 - (c * ratio).exp()) / (1 - c.exp())
+        change = (final - initial) * ratio
+        if model == 'quadratic':
+            change += 4 * (offsets['midpoint'] - (initial + final) / 2) * ratio * (1 - ratio)
+        return change
+
+    return offsets, delta
+
+
+def drift_definition(w, parameters):
+    start, end = drift_interval(parameters)
+    if end < start:
+        raise ValueError('Drift end must be later than start')
+    lo = np.searchsorted(w.index, start, side='left')
+    hi = np.searchsorted(w.index, end, side='right')
+    ids = w.order[lo:hi]
+    ids = ids[w.window[ids]]
+    selected = w.selected[ids]
+    # A new segment requires an actual unselected row, regardless of timestamp spacing or missing values.
+    segments = int(np.count_nonzero(selected & ~np.r_[False, selected[:-1]])) if len(selected) else 0
+
+    def endpoint(time, offset):
+        matching = ids[w.times[ids] == time]
+        chosen = matching[w.selected[matching]]
+        if len(chosen):
+            matching = chosen
+        if len(matching) != 1:
+            return None, {'status': 'ambiguous' if len(matching) else 'absent'}
+        i = int(matching[0])
+        if not np.isfinite(w.values[i]):
+            return None, {'status': 'missing'}
+        source = token_decimal(w.value_tokens.get(i, w.exact_row(i).get('result', 'null')))
+        result = {'status': 'available', 'draft': str(source), 'targeted': bool(w.selected[i])}
+        if not result['targeted']:
+            return source, {**result, 'expected': str(source)}
+        try:
+            adjustment = decimal(offset)
+        except ValueError:
+            return source, result
+        with localcontext() as context:
+            decimal_context(context, [source, adjustment])
+            expected = source + adjustment
+        if np.isfinite(float(expected)) and float(expected) not in w.missing_values:
+            result['expected'] = str(expected)
+        return source, result
+
+    first, initial = endpoint(start, parameters.get('initial'))
+    last, final = endpoint(end, parameters.get('final'))
+    seconds = format(Decimal(end - start).scaleb(-9), 'f').rstrip('0').rstrip('.')
+    result = {'seconds': seconds, 'targets': int(np.count_nonzero(selected)), 'segments': segments,
+              'endpoints': {'initial': initial, 'final': final}}
+    if first is not None and last is not None:
+        with localcontext() as context:
+            decimal_context(context, [first, last])
+            difference = last - first
+            result['difference'] = str(difference)
+            if end > start and initial['targeted'] and final['targeted']:
+                try:
+                    result['compensation'] = str(decimal(str(difference.copy_negate())))
+                except ValueError:
+                    pass
+    if end == start:
+        return {**result, 'error': 'Drift end must be later than start'}
+    try:
+        offsets, delta = drift_curve(parameters)
+    except ValueError as error:
+        return {**result, 'error': str(error)}
+    with localcontext() as context:
+        decimal_context(context, list(offsets.values()))
+        samples = [offsets['initial'] + delta(Decimal(i) / 32) for i in range(33)]
+        low, high = min(samples), max(samples)
+        return {**result, 'curve': [float((value - low) / (high - low)) if high != low else .5 for value in samples],
+                'low': format(low, '.6g'), 'high': format(high, '.6g')}
+
+
 def prepare_advanced(w, operation, parameters, targets):
     """Return exact parameters and a Python-only proposal calculator for existing rows."""
     if operation.startswith('reference_'):
@@ -58,19 +155,23 @@ def prepare_advanced(w, operation, parameters, targets):
             return token, w.values[i], None
         return {}, propose, None
     if operation == 'drift':
-        start, end = timestamp_ns(parameters.get('start')), timestamp_ns(parameters.get('end'))
-        if end <= start: raise ValueError('Drift end must be later than start')
-        initial, final = decimal(parameters.get('initial')), decimal(parameters.get('final'))
-        normalized = {'start': pd.Timestamp(start, tz='UTC').isoformat(), 'end': pd.Timestamp(end, tz='UTC').isoformat(), 'initial': str(initial), 'final': str(final)}
+        start, end = drift_interval(parameters)
+        if end <= start:
+            raise ValueError('Drift end must be later than start')
+        offsets, delta = drift_curve(parameters)
+        normalized = {'start': pd.Timestamp(start, tz='UTC').isoformat(), 'end': pd.Timestamp(end, tz='UTC').isoformat(),
+                      **{key: str(value) for key, value in offsets.items()}}
+        if parameters.get('model', 'linear') != 'linear':
+            normalized['model'] = parameters['model']
         def propose(position, i, token):
             if w.times[i] == pd.NaT.value: return None, None, 'invalid_timestamp'
             if not start <= w.times[i] <= end: return None, None, 'outside_interval'
             if not np.isfinite(w.values[i]): return None, None, 'missing_or_invalid'
             source = token_decimal(token)
             with localcontext() as context:
-                decimal_context(context, [source, initial, final])
+                decimal_context(context, [source, *offsets.values()])
                 ratio = Decimal(int(w.times[i]) - start) / Decimal(end - start)
-                value = source + initial + (final - initial) * ratio
+                value = source + offsets['initial'] + delta(ratio)
             return str(value), float(value), None
         return normalized, propose, None
     raw_gap = parameters.get('max_gap_seconds')

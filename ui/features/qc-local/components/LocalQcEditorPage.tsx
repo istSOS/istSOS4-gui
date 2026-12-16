@@ -47,7 +47,10 @@ import {
 
 import CompactQcChecks from './CompactQcChecks'
 import CorrectionNavigator, { type Navigation } from './CorrectionNavigator'
-import CorrectionToolbar, { type CorrectionPreview } from './CorrectionToolbar'
+import CorrectionToolbar, {
+  type CorrectionPreview,
+  type DriftDefinition,
+} from './CorrectionToolbar'
 import styles from './LocalQcEditorPage.module.css'
 import QualityOverview, { type Overview } from './QualityOverview'
 import ReferenceDatastreams from './ReferenceDatastreams'
@@ -114,6 +117,8 @@ type Selection = {
   key?: string | null
   count: number
   extent: [number, number] | null
+  interval?: [string, string] | null
+  revision?: number
   offset: number
 }
 
@@ -279,12 +284,16 @@ export default function LocalQcEditorPage({
   } | null>(null)
   const [correctionPreview, setCorrectionPreview] =
     useState<CorrectionPreview | null>(null)
+  const [driftDefinition, setDriftDefinition] =
+    useState<DriftDefinition | null>(null)
   const [plotPreviewTokens, setPlotPreviewTokens] = useState<
     Record<string, string>
   >({})
   const [plotPreview, setPlotPreview] = useState<Record<string, number | null>>(
     {}
   )
+  const [plotPreviewRuns, setPlotPreviewRuns] =
+    useState<Record<string, number>>()
   const [showTable, setShowTable] = useState(true)
   const stream = streams[Number(selectedStream)]
   const encoded =
@@ -346,6 +355,7 @@ export default function LocalQcEditorPage({
     navigationRef.current = null
     setViewCommand(null)
     setCorrectionPreview(null)
+    setDriftDefinition(null)
     setPlotPreview({})
     setPlotPreviewTokens({})
     setMetadata(null)
@@ -943,6 +953,10 @@ export default function LocalQcEditorPage({
           }
           return
         }
+        if (type === 'drift_definition') {
+          if (latest.current.drift_definition === id) setDriftDefinition(result)
+          return
+        }
         if (type === 'operation_message') {
           if (latest.current.operation_message !== id) return
           setQcMessage(result.message)
@@ -1103,6 +1117,7 @@ export default function LocalQcEditorPage({
         } else if (type === 'series') {
           setPlotReferences(result.references ?? [])
           setPlotPreview(result.preview ?? {})
+          setPlotPreviewRuns(result.previewRuns)
           setPlotPreviewTokens(result.previewTokens ?? {})
           request(
             'overview',
@@ -1521,7 +1536,11 @@ export default function LocalQcEditorPage({
               references={references}
               selected={selection.count}
               utcOffset={utcOffset}
-              interval={[start, end]}
+              selectionInterval={workspaceState?.selection.interval}
+              selectionRevision={workspaceState?.selection.revision}
+              workspaceRevision={workspaceState?.revision}
+              driftDefinition={driftDefinition}
+              onDriftDefinition={request}
               pending={workspaceState?.revalidation?.observations ?? 0}
               modified={workspaceState?.modifiedCount ?? 0}
               disabled={busy || isSnapshot || !encoded}
@@ -1698,6 +1717,11 @@ export default function LocalQcEditorPage({
               navigation={viewCommand}
               focusedKey={navigation?.focus ?? null}
               preview={plotPreview}
+              previewRuns={
+                correctionPreview?.operation === 'drift'
+                  ? plotPreviewRuns
+                  : undefined
+              }
               previewTokens={plotPreviewTokens}
               drafts={drafts}
               constraints={stream?.constraints ?? []}
