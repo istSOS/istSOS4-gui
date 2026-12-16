@@ -37,6 +37,7 @@ type SourceMeta = {
 type WithSourceMeta<T> = T & SourceMeta
 
 type RequestPayload = {
+  profile?: 'qc-local'
   tokens?: Record<string, string>
 }
 
@@ -91,18 +92,21 @@ async function fetchThingsForSource(
     apiRoot: string
     networkEnabled?: boolean
   },
-  token: string | null
+  token: string | null,
+  catalogueOnly = false
 ): Promise<SourceResult> {
   const endpoint = normalizeApiRoot(source.apiRoot)
   // A server without networks answers a Network expand with a 500.
-  const network = source.networkEnabled === true
+  const network = !catalogueOnly && source.networkEnabled === true
 
   try {
     const [values, sensorsValues, observedPropertiesValues, networkValues] =
       await Promise.all([
         readThingsWithDatastreams(
           endpoint,
-          `${network ? 'Network,' : ''}Sensor,Observations($top=1;$orderby=phenomenonTime desc;$select=result,resultQuality,phenomenonTime),ObservedProperty`,
+          catalogueOnly
+            ? ''
+            : `${network ? 'Network,' : ''}Sensor,Observations($top=1;$orderby=phenomenonTime desc;$select=result,resultQuality,phenomenonTime),ObservedProperty`,
           async (url) => {
             const response = await fetch(url, {
               method: 'GET',
@@ -115,10 +119,15 @@ async function fetchThingsForSource(
               )
             }
             return response.json()
-          }
+          },
+          !catalogueOnly
         ),
-        fetchSourceCollection(buildSensorsUrl(endpoint), token),
-        fetchSourceCollection(buildObservedPropertiesUrl(endpoint), token),
+        catalogueOnly
+          ? Promise.resolve([])
+          : fetchSourceCollection(buildSensorsUrl(endpoint), token),
+        catalogueOnly
+          ? Promise.resolve([])
+          : fetchSourceCollection(buildObservedPropertiesUrl(endpoint), token),
         network
           ? fetchSourceCollection(buildNetworksUrl(endpoint), token)
           : Promise.resolve([]),
@@ -207,7 +216,8 @@ export async function POST(request: Request) {
     dataSourcesConfig.map((source) =>
       fetchThingsForSource(
         source,
-        normalizedTokens[normalizeApiRoot(source.apiRoot)] ?? null
+        normalizedTokens[normalizeApiRoot(source.apiRoot)] ?? null,
+        body?.profile === 'qc-local'
       )
     )
   )

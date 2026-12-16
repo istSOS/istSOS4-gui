@@ -43,10 +43,14 @@ async function readCollection<T>(
 export async function readThingsWithDatastreams(
   apiRoot: string,
   datastreamExpand: string,
-  readPage: ReadPage
+  readPage: ReadPage,
+  includeLocations = true
 ): Promise<Thing[]> {
   const endpoint = apiRoot.replace(/\/+$/, '')
-  const url = `${endpoint}/Things?$expand=Datastreams($expand=${datastreamExpand}),Locations`
+  const children = datastreamExpand
+    ? `Datastreams($expand=${datastreamExpand})`
+    : 'Datastreams'
+  const url = `${endpoint}/Things?$expand=${children}${includeLocations ? ',Locations' : ''}`
   const things = await readCollection<
     Thing & {
       'Datastreams@iot.nextLink'?: string
@@ -58,7 +62,7 @@ export async function readThingsWithDatastreams(
     const id = thing['@iot.id'] ?? thing.id
     if (thing['Datastreams@iot.nextLink']) {
       thing.Datastreams = await readCollection<Datastream>(
-        `${endpoint}/Things(${id})/Datastreams?$expand=${datastreamExpand}`,
+        `${endpoint}/Things(${id})/Datastreams${datastreamExpand ? `?$expand=${datastreamExpand}` : ''}`,
         readPage,
         {
           value: thing.Datastreams ?? [],
@@ -67,7 +71,7 @@ export async function readThingsWithDatastreams(
       )
       delete thing['Datastreams@iot.nextLink']
     }
-    if (thing['Locations@iot.nextLink']) {
+    if (includeLocations && thing['Locations@iot.nextLink']) {
       thing.Locations = await readCollection<LocationRef>(
         `${endpoint}/Things(${id})/Locations`,
         readPage,

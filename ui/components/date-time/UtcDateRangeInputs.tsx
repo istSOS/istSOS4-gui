@@ -45,6 +45,7 @@ export default function UtcDateRangeInputs({
         {t('qc.from_offset', { offset })}
         <input
           type="datetime-local"
+          autoComplete="off"
           step="0.001"
           className={controlClassName}
           value={toOffsetInput(start, utcOffset)}
@@ -58,6 +59,7 @@ export default function UtcDateRangeInputs({
         {t('qc.to_offset', { offset })}
         <input
           type="datetime-local"
+          autoComplete="off"
           step="0.001"
           className={controlClassName}
           value={toOffsetInput(end, utcOffset)}
@@ -71,11 +73,15 @@ export default function UtcDateRangeInputs({
         {t('qc.utc_offset')}
         <select
           className={controlClassName}
+          autoComplete="off"
           value={utcOffset}
           disabled={disabled}
           title={t('qc.fixed_offset_hint')}
           onChange={(event) => onOffsetChange(Number(event.target.value))}
         >
+          {!UTC_OFFSETS.includes(utcOffset) && (
+            <option value={utcOffset}>UTC{offset}</option>
+          )}
           {UTC_OFFSETS.map((value) => (
             <option key={value} value={value}>
               UTC{formatUtcOffset(value)}

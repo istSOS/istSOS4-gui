@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
+  outputFileTracingIncludes: {
+    '/api/qc/local/xlsx-library': ['./node_modules/xlsx/dist/xlsx.full.min.js'],
+  },
   devIndicators: { position: 'top-left' },
   logging: {
     serverFunctions: false,

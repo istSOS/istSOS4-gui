@@ -1,0 +1,311 @@
+{
+  "capturedAt": "2026-12-10T08:58:52.456Z",
+  "source": "deterministic mock, NOT real data",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.58",
+    "revision": "@dddaafb376caed960222ec039fe068737c3bb2db",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.52"
+  },
+  "loaded": {
+    "id": 1,
+    "type": "loaded",
+    "result": {
+      "count": 525600,
+      "ready": true,
+      "extent": [
+        1735689600000,
+        1767225540000
+      ],
+      "invalidTimestamps": 0,
+      "nonNumericalOrMissing": 588,
+      "cadenceMs": 60000,
+      "storageBytes": 74312858,
+      "qualitySummary": {
+        "0": 175004,
+        "4": 196,
+        "null": 350400
+      },
+      "distinctQualityValues": 3,
+      "qualitySummaryTruncated": false,
+      "qualityCategories": [
+        "0",
+        "4"
+      ],
+      "retrievalMs": 7293.299999996088,
+      "constructionMs": 8809.000000016764,
+      "loadMs": 25833.799999999814,
+      "wasmAllocatedBytes": 410845184
+    },
+    "roundTripMs": 25839.200000000186,
+    "at": 27662.60000000056
+  },
+  "overview": {
+    "id": 2,
+    "type": "series",
+    "result": {
+      "executionMs": 54.299999999813735,
+      "points": 3079,
+      "exact": false,
+      "visibleCount": 525600,
+      "hasGap": true,
+      "min": 1.85011,
+      "max": 56.626940000000005,
+      "qualityPresent": 175200
+    },
+    "roundTripMs": 55.700000000186265,
+    "at": 27761.60000000056
+  },
+  "uiMetrics": {
+    "count": 525600,
+    "ready": true,
+    "extent": [
+      1735689600000,
+      1767225540000
+    ],
+    "invalidTimestamps": 0,
+    "nonNumericalOrMissing": 588,
+    "cadenceMs": 60000,
+    "storageBytes": 74312858,
+    "qualitySummary": {
+      "0": 175004,
+      "4": 196,
+      "null": 350400
+    },
+    "distinctQualityValues": 3,
+    "qualitySummaryTruncated": false,
+    "qualityCategories": [
+      "0",
+      "4"
+    ],
+    "retrievalMs": 7293.299999996088,
+    "constructionMs": 8809.000000016764,
+    "loadMs": 25833.799999999814,
+    "wasmAllocatedBytes": 410845184,
+    "downsamplingMs": 72.29999999981374,
+    "zoomRoundTripMs": 73.5,
+    "tableExecutionMs": 1.6000000005587935,
+    "tableRoundTripMs": 2,
+    "timeToFirstVisualizationMs": 25980.60000000056
+  },
+  "exactZoom": {
+    "id": 9001,
+    "type": "series",
+    "result": {
+      "executionMs": 8.199999999254942,
+      "points": 61,
+      "exact": true,
+      "visibleCount": 61,
+      "hasGap": true,
+      "min": 11.88938,
+      "max": 46.97755,
+      "qualityPresent": 21
+    },
+    "roundTripMs": 8.900000000372529,
+    "at": 28513.800000000745
+  },
+  "nextPage": {
+    "id": 5,
+    "type": "page",
+    "result": {
+      "executionMs": 1.6000000005587935,
+      "offset": 100,
+      "total": 525600,
+      "rows": 100,
+      "first": {
+        "id": "9007199254741093",
+        "phenomenonTime": "\"2025-01-01T01:40:00Z\"",
+        "result": "13.00192",
+        "resultQuality": "null"
+      }
+    },
+    "roundTripMs": 1.8999999994412065,
+    "at": 29012
+  },
+  "released": {
+    "id": 6,
+    "type": "released",
+    "result": {
+      "count": 0,
+      "ready": false,
+      "storageBytes": 0,
+      "wasmAllocatedBytes": 410845184,
+      "executionMs": 72.1000000005588
+    },
+    "roundTripMs": 72.59999999962747,
+    "at": 29828.800000000745
+  },
+  "memory": {
+    "before": {
+      "usedSize": 24727280,
+      "totalSize": 26832896,
+      "embedderHeapUsedSize": 3248752,
+      "backingStorageSize": 94145982
+    },
+    "after": {
+      "usedSize": 23583096,
+      "totalSize": 24997888,
+      "embedderHeapUsedSize": 2318104,
+      "backingStorageSize": 94144810
+    },
+    "performance": {
+      "metrics": []
+    },
+    "note": "CDP main renderer heap; excludes dedicated Worker/WASM and browser RSS"
+  },
+  "events": [
+    {
+      "id": 1,
+      "type": "loaded",
+      "result": {
+        "count": 525600,
+        "ready": true,
+        "extent": [
+          1735689600000,
+          1767225540000
+        ],
+        "invalidTimestamps": 0,
+        "nonNumericalOrMissing": 588,
+        "cadenceMs": 60000,
+        "storageBytes": 74312858,
+        "qualitySummary": {
+          "0": 175004,
+          "4": 196,
+          "null": 350400
+        },
+        "distinctQualityValues": 3,
+        "qualitySummaryTruncated": false,
+        "qualityCategories": [
+          "0",
+          "4"
+        ],
+        "retrievalMs": 7293.299999996088,
+        "constructionMs": 8809.000000016764,
+        "loadMs": 25833.799999999814,
+        "wasmAllocatedBytes": 410845184
+      },
+      "roundTripMs": 25839.200000000186,
+      "at": 27662.60000000056
+    },
+    {
+      "id": 2,
+      "type": "series",
+      "result": {
+        "executionMs": 54.299999999813735,
+        "points": 3079,
+        "exact": false,
+        "visibleCount": 525600,
+        "hasGap": true,
+        "min": 1.85011,
+        "max": 56.626940000000005,
+        "qualityPresent": 175200
+      },
+      "roundTripMs": 55.700000000186265,
+      "at": 27761.60000000056
+    },
+    {
+      "id": 3,
+      "type": "page",
+      "result": {
+        "executionMs": 1.2000000001862645,
+        "offset": 0,
+        "total": 525600,
+        "rows": 100,
+        "first": {
+          "id": "9007199254740993",
+          "phenomenonTime": "\"2024-12-31T23:59:30+00:00/2025-01-01T00:00:00Z\"",
+          "result": "null",
+          "resultQuality": "4"
+        }
+      },
+      "roundTripMs": 97.09999999962747,
+      "at": 27803
+    },
+    {
+      "id": 4,
+      "type": "series",
+      "result": {
+        "executionMs": 72.29999999981374,
+        "points": 3015,
+        "exact": false,
+        "visibleCount": 477817,
+        "hasGap": true,
+        "min": 1.85011,
+        "max": 56.626940000000005,
+        "qualityPresent": 159272
+      },
+      "roundTripMs": 73.5,
+      "at": 28190.900000000373
+    },
+    {
+      "id": 9001,
+      "type": "series",
+      "result": {
+        "executionMs": 8.199999999254942,
+        "points": 61,
+        "exact": true,
+        "visibleCount": 61,
+        "hasGap": true,
+        "min": 11.88938,
+        "max": 46.97755,
+        "qualityPresent": 21
+      },
+      "roundTripMs": 8.900000000372529,
+      "at": 28513.800000000745
+    },
+    {
+      "id": 5,
+      "type": "page",
+      "result": {
+        "executionMs": 1.6000000005587935,
+        "offset": 100,
+        "total": 525600,
+        "rows": 100,
+        "first": {
+          "id": "9007199254741093",
+          "phenomenonTime": "\"2025-01-01T01:40:00Z\"",
+          "result": "13.00192",
+          "resultQuality": "null"
+        }
+      },
+      "roundTripMs": 1.8999999994412065,
+      "at": 29012
+    },
+    {
+      "id": 6,
+      "type": "released",
+      "result": {
+        "count": 0,
+        "ready": false,
+        "storageBytes": 0,
+        "wasmAllocatedBytes": 410845184,
+        "executionMs": 72.1000000005588
+      },
+      "roundTripMs": 72.59999999962747,
+      "at": 29828.800000000745
+    }
+  ],
+  "errors": [],
+  "maxTimerDelayMs": 256.40000000037253,
+  "sent": {
+    "1": 1823.4000000003725,
+    "2": 27705.900000000373,
+    "3": 27705.900000000373,
+    "4": 28117.400000000373,
+    "5": 29010.10000000056,
+    "6": 29756.10000000056,
+    "7": 30370.700000000186,
+    "9001": 28504.900000000373
+  },
+  "progress": {
+    "stage": "Loading observations",
+    "count": 17280,
+    "retrievalMs": 219.70000000018626,
+    "constructionMs": 301,
+    "wasmAllocatedBytes": 237764608
+  },
+  "beforeReleaseHeap": 132114304,
+  "cancellation": "passed during paginated ingestion; session terminated and remained closed",
+  "screenshot": "/tmp/istsos-edit-qc-pilot.png"
+}

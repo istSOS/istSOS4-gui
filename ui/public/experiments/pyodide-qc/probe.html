@@ -1,0 +1,80 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Headless SaQC worker experiment</title>
+<h1>Headless SaQC worker experiment</h1>
+<p>Same worker as the Next.js page. Synthetic data stays in Python; no production data is loaded.</p>
+<button id="run">Initialize and verify equivalence</button>
+<button id="cancel">Terminate worker</button>
+<pre id="results" role="status"></pre>
+<script>
+let worker;
+window.probeEvents = [];
+window.probeDone = false;
+window.probeMetrics = { mainThreadMaxTimerDelayMs: 0, maxPingRoundTripMs: 0, pongs: 0 };
+let previousTick = performance.now();
+setInterval(() => {
+  const now = performance.now();
+  window.probeMetrics.mainThreadMaxTimerDelayMs = Math.max(window.probeMetrics.mainThreadMaxTimerDelayMs, now - previousTick - 250);
+  previousTick = now;
+  worker?.postMessage({type: 'ping', sentAt: now});
+}, 250);
+const results = document.getElementById('results');
+let sizes = [];
+let failed = false;
+function record(data) {
+  if (data.detail?.result?.points) {
+    const {points, ...summary} = data.detail.result;
+    data = {...data, detail: {...data.detail, result: summary}};
+  }
+  window.probeEvents.push(data);
+  if (new URLSearchParams(location.search).has('desktop')) results.textContent = JSON.stringify(data);
+  else results.textContent += JSON.stringify(data) + '\n';
+}
+document.getElementById('run').onclick = () => {
+  worker?.terminate();
+  results.textContent = '';
+  window.probeEvents = [];
+  window.probeDone = false;
+  failed = false;
+  sizes = new URLSearchParams(location.search).has('benchmarks') ? [20000, 52560, 525600] : [];
+  // The static test server may otherwise reuse a worker cached before a patch.
+  worker = new Worker('./worker.js?probe=' + crypto.randomUUID());
+  worker.onmessage = ({data}) => {
+    if (data.stage === 'pong') {
+      window.probeMetrics.pongs++;
+      window.probeMetrics.maxPingRoundTripMs = Math.max(window.probeMetrics.maxPingRoundTripMs, performance.now() - data.sentAt);
+      return;
+    }
+    record(data);
+    if (data.stage === 'cancelled' && window.softCancelAt) window.softCancelLatencyMs = performance.now() - window.softCancelAt;
+    if (data.stage === 'error') failed = true;
+    if (data.stage === 'complete') {
+      if (sizes.length && !failed && data.detail.equivalent) worker.postMessage({type: 'benchmark', size: sizes.shift(), operation: 'all'});
+      else { window.probeDone = true; document.title = 'Complete: headless SaQC experiment'; }
+    }
+  };
+  worker.onerror = (error) => { record({stage: 'error', detail: error.message}); window.probeDone = true; };
+  worker.postMessage('initialize');
+};
+document.getElementById('cancel').onclick = () => {
+  const begin = performance.now();
+  worker?.terminate(); worker = null; sizes = [];
+  record({stage: 'cancelled', detail: {terminationCallMs: performance.now() - begin, stateDiscarded: true}});
+  window.probeDone = true;
+};
+// A cancellation test starts real Python work in the initialized worker.
+window.cancelDuringWork = () => {
+  window.probeDone = false;
+  worker.postMessage({type: 'benchmark', size: 525600, operation: 'historical'});
+  setTimeout(() => document.getElementById('cancel').click(), 100);
+};
+window.desktopCommand = (command) => {
+  window.probeDone = false;
+  window.softCancelAt = null;
+  window.softCancelLatencyMs = null;
+  worker.postMessage(command);
+};
+window.softCancel = () => { window.softCancelAt = performance.now(); worker.postMessage({type: 'cancel'}); };
+window.resumeSnapshot = () => worker.postMessage({type: 'snapshot-continue'});
+if (new URLSearchParams(location.search).has('autorun')) document.getElementById('run').click();
+</script>

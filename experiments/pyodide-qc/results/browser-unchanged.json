@@ -1,0 +1,93 @@
+{
+  "capturedAt": "2026-11-27T16:50:39.285Z",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.88",
+    "revision": "@0cefb18236a23db1ebb6b2bc040fbbaf8cbe759e",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.31"
+  },
+  "events": [
+    {
+      "stage": "runtime",
+      "detail": "Loading https://cdn.jsdelivr.net/pyodide/v0.29.3/full/",
+      "elapsedMs": 0
+    },
+    {
+      "stage": "runtime-ready",
+      "detail": {
+        "version": "0.29.3",
+        "wasmAllocatedBytes": 20971520
+      },
+      "elapsedMs": 768
+    },
+    {
+      "stage": "dependencies",
+      "detail": "Loading scientific packages from the Pyodide distribution",
+      "elapsedMs": 768
+    },
+    {
+      "stage": "versions",
+      "detail": {
+        "python": "3.13.2 (main, Jan 28 2026, 03:36:02) [Clang 21.0.0git (https:/github.com/llvm/llvm-project 2f05451198e2f222ec66cec489",
+        "numpy": "2.2.5",
+        "pandas": "2.3.3",
+        "scipy": "1.14.1",
+        "matplotlib": "3.8.4",
+        "scikit-learn": "1.7.0",
+        "pyarrow": "22.0.0",
+        "pydantic": "2.12.5"
+      },
+      "elapsedMs": 5416.900000002235
+    },
+    {
+      "stage": "saqc-install",
+      "detail": "Installing unchanged saqc==2.7.0.post3 with dependency resolution",
+      "elapsedMs": 5417
+    },
+    {
+      "stage": "error",
+      "detail": "PythonError: Traceback (most recent call last):\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 597, in eval_code_async\n    await CodeRunner(\n    ...<9 lines>...\n    .run_async(globals, locals)\n  File \"/lib/python313.zip/_pyodide/_base.py\", line 413, in run_async\n    await coroutine\n  File \"<exec>\", line 3, in <module>\n  File \"/lib/python3.13/site-packages/micropip/package_manager.py\", line 211, in install\n    raise ValueError(\n    ...<2 lines>...\n    )\nValueError: Can't find a pure Python 3 wheel for: 'fastdtw'\nSee: https://pyodide.org/en/stable/usage/faq.html#why-can-t-micropip-find-a-pure-python-wheel-for-a-package\n\n\n    at new_error (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:578922)\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[262]:0x10f082\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[464]:0x1196e7\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[4807]:0x2f1eee\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1125]:0x168277\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[3734]:0x28ecb9\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[2192]:0x1b3a54\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1133]:0x168963\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1135]:0x168b6f\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1136]:0x168bf5\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[3533]:0x262f06\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[3534]:0x26e454\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1138]:0x168d34\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[1134]:0x168a99\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[451]:0x118c97\n    at https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.wasm:wasm-function[452]:0x118df7\n    at wrapper (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:689104)\n    at Object.promisingApply (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:688691)\n    at callPyObjectKwargsPromising (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:633497)\n    at Module.callPyObjectMaybePromising (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:634012)\n    at wrapper (https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.asm.js:8:596545)",
+      "elapsedMs": 5574.60000000149
+    },
+    {
+      "stage": "diagnostics",
+      "detail": {
+        "available": {
+          "fastdtw": false,
+          "tkinter": false,
+          "numpy": true,
+          "pandas": true,
+          "scipy": true,
+          "pyarrow": true
+        },
+        "unconditional_imports": {
+          "funcs/tools.py": [
+            "import tkinter as tk"
+          ],
+          "funcs/pattern.py": [
+            "import fastdtw"
+          ],
+          "lib/selectionGUI.py": [
+            "import tkinter as tk"
+          ]
+        },
+        "installed_versions": {
+          "saqc": "2.7.0.post3",
+          "Click": "8.3.1",
+          "docstring_parser": "0.18.0",
+          "fancy-collections": "0.3.0",
+          "outlier-utils": "0.0.5",
+          "typing_extensions": "4.15.0"
+        },
+        "import_error": "Traceback (most recent call last):\n  File \"<exec>\", line 12, in <module>\n  File \"/lib/python3.13/site-packages/saqc/__init__.py\", line 29, in <module>\n    from saqc.core import Flags, DictOfSeries, SaQC\n  File \"/lib/python3.13/site-packages/saqc/core/__init__.py\", line 22, in <module>\n    from saqc.core.core import SaQC\n  File \"/lib/python3.13/site-packages/saqc/core/core.py\", line 32, in <module>\n    from saqc.funcs import FunctionsMixin\n  File \"/lib/python3.13/site-packages/saqc/funcs/__init__.py\", line 19, in <module>\n    from saqc.funcs.pattern import PatternMixin\n  File \"/lib/python3.13/site-packages/saqc/funcs/pattern.py\", line 10, in <module>\n    import fastdtw\nModuleNotFoundError: No module named 'fastdtw'\n"
+      },
+      "elapsedMs": 9272.900000002235
+    },
+    {
+      "stage": "complete",
+      "detail": "Compatibility probe finished. Terminate/reset to release the worker memory.",
+      "elapsedMs": 9272.900000002235
+    }
+  ]
+}

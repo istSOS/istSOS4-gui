@@ -1,0 +1,240 @@
+{
+  "startedAt": "2026-12-03T18:00:29.406Z",
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "passed": true,
+  "events": [
+    {
+      "stage": "runtime",
+      "detail": "Loading https://cdn.jsdelivr.net/pyodide/v0.29.3/full/",
+      "elapsedMs": 0.29999999701976776
+    },
+    {
+      "stage": "runtime-ready",
+      "detail": {
+        "version": "0.29.3",
+        "wasmAllocatedBytes": 20971520
+      },
+      "elapsedMs": 1503.5
+    },
+    {
+      "stage": "dependencies",
+      "detail": "Loading scientific packages and isolated experimental wheels",
+      "elapsedMs": 1503.6000000014901
+    },
+    {
+      "stage": "success",
+      "detail": "Headless SaQC imported with resolved dependencies; upstream fastdtw fallback installed",
+      "elapsedMs": 15029.79999999702
+    },
+    {
+      "stage": "versions",
+      "detail": {
+        "python": "3.13.2 (main, Jan 28 2026, 03:36:02) [Clang 21.0.0git (https:/github.com/llvm/llvm-project 2f05451198e2f222ec66cec489",
+        "saqc": "2.7.0.post3+pyodide1",
+        "fastdtw": "0.3.4+python1",
+        "numpy": "2.2.5",
+        "pandas": "2.3.3",
+        "scipy": "1.14.1",
+        "matplotlib": "3.8.4",
+        "scikit-learn": "1.7.0",
+        "pyarrow": "22.0.0",
+        "pydantic": "2.12.5",
+        "Click": "8.3.1",
+        "docstring_parser": "0.18.0",
+        "fancy-collections": "0.3.0",
+        "outlier-utils": "0.0.5",
+        "typing_extensions": "4.15.0"
+      },
+      "elapsedMs": 15049
+    },
+    {
+      "stage": "smoke-start",
+      "detail": "512 observations: all supported checks and one historical window, compared with native Python",
+      "elapsedMs": 15051.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": null,
+        "operation": "smoke",
+        "seconds": 1.0466000000014901,
+        "result": {
+          "rows": 512,
+          "checks": [
+            {
+              "type": "flagRange",
+              "method": null,
+              "nativeEquivalent": true,
+              "flags": "fc6ff60fdce47a88cf2ed87b0a0d613f656622d3bc621a0cdc030e0c786499cc",
+              "bad": 0,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagNAN",
+              "method": null,
+              "nativeEquivalent": true,
+              "flags": "4395b7e1f0bbc365ecb0760730ff2b4c10ec051727068bf5c1bb3a956b731d35",
+              "bad": 16,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagConstants",
+              "method": null,
+              "nativeEquivalent": true,
+              "flags": "ce640669763a16851bba65ec180dfaae1b870f1ca88e7df99da413092e1c8f20",
+              "bad": 80,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagZScore",
+              "method": "standard",
+              "nativeEquivalent": true,
+              "flags": "5c41620cdfc989c2eb6d47386b43bef57efe2c621684e6e373ecb540bb7933a5",
+              "bad": 6,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagZScore",
+              "method": "modified",
+              "nativeEquivalent": true,
+              "flags": "181b4a25e1304b3cede4fbed94e3f4d371320c1b6d6c66a914912715478efacf",
+              "bad": 41,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagJumps",
+              "method": null,
+              "nativeEquivalent": true,
+              "flags": "fc6ff60fdce47a88cf2ed87b0a0d613f656622d3bc621a0cdc030e0c786499cc",
+              "bad": 0,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            },
+            {
+              "type": "flagByVariance",
+              "method": null,
+              "nativeEquivalent": true,
+              "flags": "ce640669763a16851bba65ec180dfaae1b870f1ca88e7df99da413092e1c8f20",
+              "bad": 80,
+              "missing": 16,
+              "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+            }
+          ],
+          "historical": {
+            "type": "flagZScore",
+            "window": "30min",
+            "targets": 512,
+            "nativeEquivalent": true,
+            "bad": "a4a98b15f10ea9d795c4d4ecc172e74eb17475296d10bd883d8fd1bd96a4769c",
+            "ran": "8a472efbc41a4502e6da085422880bc742625c1187f2d36ed39e669d736ac113",
+            "count": 4
+          },
+          "numericQuantization": 1e-8
+        },
+        "wasmAllocatedBeforeBytes": 258146304,
+        "wasmAllocatedBytes": 258146304,
+        "workerTimerDelayMs": 996.6000000014901,
+        "dataframeAccountedBytes": 0,
+        "theoreticalIndexAndValueBytes": 0,
+        "retainedQcArrayBytes": 0
+      },
+      "elapsedMs": 16155
+    },
+    {
+      "stage": "smoke-passed",
+      "detail": {
+        "rows": 512,
+        "checks": [
+          {
+            "type": "flagRange",
+            "method": null,
+            "nativeEquivalent": true,
+            "flags": "fc6ff60fdce47a88cf2ed87b0a0d613f656622d3bc621a0cdc030e0c786499cc",
+            "bad": 0,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagNAN",
+            "method": null,
+            "nativeEquivalent": true,
+            "flags": "4395b7e1f0bbc365ecb0760730ff2b4c10ec051727068bf5c1bb3a956b731d35",
+            "bad": 16,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagConstants",
+            "method": null,
+            "nativeEquivalent": true,
+            "flags": "ce640669763a16851bba65ec180dfaae1b870f1ca88e7df99da413092e1c8f20",
+            "bad": 80,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagZScore",
+            "method": "standard",
+            "nativeEquivalent": true,
+            "flags": "5c41620cdfc989c2eb6d47386b43bef57efe2c621684e6e373ecb540bb7933a5",
+            "bad": 6,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagZScore",
+            "method": "modified",
+            "nativeEquivalent": true,
+            "flags": "181b4a25e1304b3cede4fbed94e3f4d371320c1b6d6c66a914912715478efacf",
+            "bad": 41,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagJumps",
+            "method": null,
+            "nativeEquivalent": true,
+            "flags": "fc6ff60fdce47a88cf2ed87b0a0d613f656622d3bc621a0cdc030e0c786499cc",
+            "bad": 0,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          },
+          {
+            "type": "flagByVariance",
+            "method": null,
+            "nativeEquivalent": true,
+            "flags": "ce640669763a16851bba65ec180dfaae1b870f1ca88e7df99da413092e1c8f20",
+            "bad": 80,
+            "missing": 16,
+            "values": "fe4949188b0b372686bb1146f7bf316f0335303ba0afa4fd4377ee405fcb4165"
+          }
+        ],
+        "historical": {
+          "type": "flagZScore",
+          "window": "30min",
+          "targets": 512,
+          "nativeEquivalent": true,
+          "bad": "a4a98b15f10ea9d795c4d4ecc172e74eb17475296d10bd883d8fd1bd96a4769c",
+          "ran": "8a472efbc41a4502e6da085422880bc742625c1187f2d36ed39e669d736ac113",
+          "count": 4
+        },
+        "numericQuantization": 1e-8
+      },
+      "elapsedMs": 16155.10000000149
+    },
+    {
+      "stage": "complete",
+      "detail": {
+        "equivalent": false,
+        "datasetSize": null
+      },
+      "elapsedMs": 16155.10000000149
+    }
+  ],
+  "finishedAt": "2026-12-03T18:00:45.577Z"
+}

@@ -769,12 +769,13 @@ const {
   chartTimeLabel,
 } = require('./timezone.ts')
 
-test('fixed UTC offsets use numeric labels and include quarter/half-hour zones', () => {
+test('fixed UTC choices run from UTC-12 to UTC+14 in half-hour steps', () => {
   assert.equal(formatUtcOffset(60), '+01:00')
   assert.equal(formatUtcOffset(-30), '-00:30')
   assert.equal(formatUtcOffset(345), '+05:45')
   assert.ok(UTC_OFFSETS.includes(330))
-  assert.ok(UTC_OFFSETS.includes(765))
+  assert.ok(UTC_OFFSETS.every((offset) => offset % 30 === 0))
+  assert.equal(UTC_OFFSETS.length, 53)
   assert.equal(UTC_OFFSETS[0], -720)
   assert.equal(UTC_OFFSETS.at(-1), 840)
   assert.equal(validUtcOffset('Europe/Zurich'), false)
@@ -837,6 +838,10 @@ test('table and graph times apply the chosen offset while preserving original ti
   )
   assert.equal(chartTimeLabel(Date.parse(raw), 60, false), '00:45')
   assert.equal(chartTimeLabel(Date.parse(raw), 60, true), '2026-10-21 00:45')
+  assert.equal(
+    formatObservationTime('2026-10-20T23:45:00.123456/2026-10-21T00:45:00Z', 60, true),
+    '2026-10-21 00:45:00.123456 / 2026-10-21 01:45:00'
+  )
 })
 
 function serviceWorkspace() {

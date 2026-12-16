@@ -1,0 +1,704 @@
+{
+  "scientificEquivalence": {
+    "equivalent": true,
+    "differences": [],
+    "checks": 7,
+    "serviceTests": {
+      "tests": 33,
+      "failures": 0,
+      "errors": 0
+    },
+    "historicalTargetsPerCheck": 512,
+    "numericQuantization": 1e-08,
+    "excludedMetadata": [
+      "service_previews/*/engineVersion"
+    ],
+    "unsupportedInteractiveOperations": {
+      "flagByClick": "flagByClick requires an interactive Matplotlib backend",
+      "plot": "Interactive plot unavailable with Agg; supply a path or axes"
+    }
+  },
+  "benchmarkResultsEquivalent": true,
+  "differences": [],
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.107",
+    "revision": "@03768130ff041b65ae5b9ec12e4f1902756ffb44",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.84"
+  },
+  "browserVersions": {
+    "python": "3.13.2 (main, Jan 28 2026, 03:36:02) [Clang 21.0.0git (https:/github.com/llvm/llvm-project 2f05451198e2f222ec66cec489",
+    "saqc": "2.7.0.post3+pyodide1",
+    "fastdtw": "0.3.4+python1",
+    "numpy": "2.2.5",
+    "pandas": "2.3.3",
+    "scipy": "1.14.1",
+    "matplotlib": "3.8.4",
+    "scikit-learn": "1.7.0",
+    "pyarrow": "22.0.0",
+    "pydantic": "2.12.5",
+    "Click": "8.3.1",
+    "docstring_parser": "0.18.0",
+    "fancy-collections": "0.3.0",
+    "outlier-utils": "0.0.5",
+    "typing_extensions": "4.15.0"
+  },
+  "nativeVersions": {
+    "python": "3.12.16 (main, Oct 28 2026, 02:01:20) [GCC 14.2.0]",
+    "saqc": "2.7.0.post3",
+    "fastdtw": "0.3.4",
+    "numpy": "2.5.4",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.2",
+    "Click": "8.5.0",
+    "docstring_parser": "0.18.0",
+    "fancy-collections": "0.3.0",
+    "outlier-utils": "0.0.5",
+    "typing_extensions": "4.16.0"
+  },
+  "metrics": {
+    "mainThreadMaxTimerDelayMs": 0.29999999701976776,
+    "maxPingRoundTripMs": 98013,
+    "pongs": 858
+  },
+  "cancellation": [
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min",
+        "targetBatch": 1
+      },
+      "elapsedMs": 214706.19999999553
+    },
+    {
+      "stage": "cancelled",
+      "detail": {
+        "terminationCallMs": 0.10000000149011612,
+        "stateDiscarded": true
+      }
+    }
+  ],
+  "sizes": [
+    {
+      "rows": 20000,
+      "operations": [
+        {
+          "operation": "create",
+          "nativeSeconds": 0.07734705600159941,
+          "browserSeconds": 0.11509999999403954,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 65.09999999403954,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:0",
+          "nativeSeconds": 0.004198577000352088,
+          "browserSeconds": 0.007700000002980233,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:1",
+          "nativeSeconds": 0.003416326995647978,
+          "browserSeconds": 0.007600000001490116,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.29999999701976776,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:2",
+          "nativeSeconds": 0.006532341001729947,
+          "browserSeconds": 0.012200000002980231,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.29999999701976776,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:3",
+          "nativeSeconds": 0.006446422004955821,
+          "browserSeconds": 0.011599999994039536,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.09999999403953552,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:4",
+          "nativeSeconds": 0.015281852000043727,
+          "browserSeconds": 0.021099999994039536,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.09999999403953552,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:5",
+          "nativeSeconds": 0.07938501299940981,
+          "browserSeconds": 0.184,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 134,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "check:6",
+          "nativeSeconds": 2.3452304980019107,
+          "browserSeconds": 3.9836999999955296,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 3933.60000000149,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "correction",
+          "nativeSeconds": 0.00015334800264099613,
+          "browserSeconds": 0.01,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "interpolation",
+          "nativeSeconds": 0.0004007340030511841,
+          "browserSeconds": 0.0025,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "downsample",
+          "nativeSeconds": 0.02902490599808516,
+          "browserSeconds": 0.06560000000149012,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 15.400000005960464,
+          "nativePeakRssBytes": 249450496
+        },
+        {
+          "operation": "historical:30min:0",
+          "nativeSeconds": 0.45918038300442277,
+          "browserSeconds": 0.6455,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 595.5,
+          "nativePeakRssBytes": 249593856
+        },
+        {
+          "operation": "historical:30min:128",
+          "nativeSeconds": 0.45846952000283636,
+          "browserSeconds": 0.6438000000044704,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 593.8000000044703,
+          "nativePeakRssBytes": 249593856
+        },
+        {
+          "operation": "historical:6h:0",
+          "nativeSeconds": 0.8334828799997922,
+          "browserSeconds": 1.236,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 1186,
+          "nativePeakRssBytes": 249724928
+        },
+        {
+          "operation": "historical:6h:128",
+          "nativeSeconds": 0.8457353880003211,
+          "browserSeconds": 1.2035,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 1153.5,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "repeat:0",
+          "nativeSeconds": 0.006225500997970812,
+          "browserSeconds": 0.011799999997019767,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "repeat:1",
+          "nativeSeconds": 0.007018290001724381,
+          "browserSeconds": 0.012200000002980231,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "repeat:2",
+          "nativeSeconds": 0.007179235995863564,
+          "browserSeconds": 0.0115,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.19999999552965164,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "repeat:3",
+          "nativeSeconds": 0.007094330001564231,
+          "browserSeconds": 0.011699999995529651,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.09999999403953552,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "repeat:4",
+          "nativeSeconds": 0.007181307002610993,
+          "browserSeconds": 0.0125,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 717340,
+          "theoreticalIndexAndValueBytes": 320000,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 255492096
+        }
+      ]
+    },
+    {
+      "rows": 52560,
+      "operations": [
+        {
+          "operation": "create",
+          "nativeSeconds": 0.15754468299564905,
+          "browserSeconds": 0.1315,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 81.40000000596046,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:0",
+          "nativeSeconds": 0.005604119003692176,
+          "browserSeconds": 0.011399999998509883,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:1",
+          "nativeSeconds": 0.004937730998790357,
+          "browserSeconds": 0.011299999997019767,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:2",
+          "nativeSeconds": 0.01025647300411947,
+          "browserSeconds": 0.0195,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.09999999403953552,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:3",
+          "nativeSeconds": 0.008963863001554273,
+          "browserSeconds": 0.01630000000447035,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:4",
+          "nativeSeconds": 0.033100541004387196,
+          "browserSeconds": 0.04079999999701977,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 255492096
+        },
+        {
+          "operation": "check:5",
+          "nativeSeconds": 0.22055840300163254,
+          "browserSeconds": 0.4546000000014901,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 404.6000000014901,
+          "nativePeakRssBytes": 256569344
+        },
+        {
+          "operation": "check:6",
+          "nativeSeconds": 6.267344138999761,
+          "browserSeconds": 10.417,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 10366.80000000447,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "correction",
+          "nativeSeconds": 0.0003703050024341792,
+          "browserSeconds": 0.012300000004470348,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "interpolation",
+          "nativeSeconds": 0.000998193005216308,
+          "browserSeconds": 0.003899999998509884,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "downsample",
+          "nativeSeconds": 0.029864902004192118,
+          "browserSeconds": 0.06989999999850989,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 19.799999997019768,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "historical:30min:0",
+          "nativeSeconds": 0.454383284006326,
+          "browserSeconds": 0.6875999999940395,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 637.5999999940395,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "historical:30min:128",
+          "nativeSeconds": 0.46227652500238037,
+          "browserSeconds": 0.6909000000059604,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 640.9000000059605,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "historical:6h:0",
+          "nativeSeconds": 0.7984723889967427,
+          "browserSeconds": 1.217,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 1167,
+          "nativePeakRssBytes": 258011136
+        },
+        {
+          "operation": "historical:6h:128",
+          "nativeSeconds": 0.8533076439998695,
+          "browserSeconds": 1.248,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 1198,
+          "nativePeakRssBytes": 259452928
+        },
+        {
+          "operation": "repeat:0",
+          "nativeSeconds": 0.0074420010059839115,
+          "browserSeconds": 0.017,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.09999999403953552,
+          "nativePeakRssBytes": 259452928
+        },
+        {
+          "operation": "repeat:1",
+          "nativeSeconds": 0.008264352996775415,
+          "browserSeconds": 0.01679999999701977,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.19999999552965164,
+          "nativePeakRssBytes": 259452928
+        },
+        {
+          "operation": "repeat:2",
+          "nativeSeconds": 0.008366312002181076,
+          "browserSeconds": 0.0165,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.10000000149011612,
+          "nativePeakRssBytes": 259452928
+        },
+        {
+          "operation": "repeat:3",
+          "nativeSeconds": 0.008347925999260042,
+          "browserSeconds": 0.016100000001490117,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 259452928
+        },
+        {
+          "operation": "repeat:4",
+          "nativeSeconds": 0.008334013000421692,
+          "browserSeconds": 0.016200000002980233,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 2430236,
+          "theoreticalIndexAndValueBytes": 840960,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 259452928
+        }
+      ]
+    },
+    {
+      "rows": 525600,
+      "operations": [
+        {
+          "operation": "create",
+          "nativeSeconds": 0.12802070599718718,
+          "browserSeconds": 0.16959999999403955,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 119.59999999403954,
+          "nativePeakRssBytes": 283594752
+        },
+        {
+          "operation": "check:0",
+          "nativeSeconds": 0.031489183005760424,
+          "browserSeconds": 0.06779999999701977,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 17.799999997019768,
+          "nativePeakRssBytes": 291983360
+        },
+        {
+          "operation": "check:1",
+          "nativeSeconds": 0.030847255999105982,
+          "browserSeconds": 0.06420000000298023,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 14.200000002980232,
+          "nativePeakRssBytes": 291983360
+        },
+        {
+          "operation": "check:2",
+          "nativeSeconds": 0.06390200199530227,
+          "browserSeconds": 0.1296000000014901,
+          "wasmAllocatedBytes": 285409280,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 79.60000000149012,
+          "nativePeakRssBytes": 291983360
+        },
+        {
+          "operation": "check:3",
+          "nativeSeconds": 0.051478444001986645,
+          "browserSeconds": 0.08770000000298023,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 37.70000000298023,
+          "nativePeakRssBytes": 298758144
+        },
+        {
+          "operation": "check:4",
+          "nativeSeconds": 0.2830498610055656,
+          "browserSeconds": 0.3362000000029802,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 286.20000000298023,
+          "nativePeakRssBytes": 298758144
+        },
+        {
+          "operation": "check:5",
+          "nativeSeconds": 1.996039675999782,
+          "browserSeconds": 4.43209999999404,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 4382.0999999940395,
+          "nativePeakRssBytes": 326520832
+        },
+        {
+          "operation": "check:6",
+          "nativeSeconds": 63.20088491000206,
+          "browserSeconds": 98.13069999999553,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 98080.69999999553,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "correction",
+          "nativeSeconds": 0.004170918997260742,
+          "browserSeconds": 0.02170000000298023,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "interpolation",
+          "nativeSeconds": 0.008941683001467027,
+          "browserSeconds": 0.030200000002980232,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 0.20000000298023224,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "downsample",
+          "nativeSeconds": 0.030897021002601832,
+          "browserSeconds": 0.0655,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 14.899999998509884,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "historical:30min:0",
+          "nativeSeconds": 0.4535281899952679,
+          "browserSeconds": 0.641,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 591,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "historical:30min:128",
+          "nativeSeconds": 0.4871857190009905,
+          "browserSeconds": 0.6486999999955296,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 598.6999999955297,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "historical:6h:0",
+          "nativeSeconds": 0.8370415760000469,
+          "browserSeconds": 1.1604000000059604,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 1110.4000000059605,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "historical:6h:128",
+          "nativeSeconds": 0.8394651909984532,
+          "browserSeconds": 1.17,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 1120,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "repeat:0",
+          "nativeSeconds": 0.03711645099974703,
+          "browserSeconds": 0.08329999999701977,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 33.29999999701977,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "repeat:1",
+          "nativeSeconds": 0.03695372200309066,
+          "browserSeconds": 0.08339999999850989,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 33.399999998509884,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "repeat:2",
+          "nativeSeconds": 0.037027741003839765,
+          "browserSeconds": 0.08389999999850989,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 33.899999998509884,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "repeat:3",
+          "nativeSeconds": 0.0368312930004322,
+          "browserSeconds": 0.08390000000596047,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 33.900000005960464,
+          "nativePeakRssBytes": 341725184
+        },
+        {
+          "operation": "repeat:4",
+          "nativeSeconds": 0.0368694319986389,
+          "browserSeconds": 0.08260000000149012,
+          "wasmAllocatedBytes": 342491136,
+          "dataframeAccountedBytes": 21123612,
+          "theoreticalIndexAndValueBytes": 8409600,
+          "workerTimerDelayMs": 32.600000001490116,
+          "nativePeakRssBytes": 341725184
+        }
+      ]
+    }
+  ]
+}

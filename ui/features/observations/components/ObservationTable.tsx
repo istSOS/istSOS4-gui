@@ -14,6 +14,7 @@ export type ObservationColumn = {
   name: string
   header?: ReactNode
   numeric?: boolean
+  group?: string
 }
 
 /** Shared selection, column visibility and pagination for browsing and Edit/QC. */
@@ -32,8 +33,10 @@ export default function ObservationTable<
   defaultColumns = 'all',
   focusKey,
   maxHeight = 'min(42dvh,380px)',
+  totalRows,
 }: {
   rows: Row[]
+  totalRows?: number
   columns: ObservationColumn[]
   selected: string[]
   onSelect: (keys: string[]) => void
@@ -65,21 +68,28 @@ export default function ObservationTable<
   const partlySelected = selectedCount > 0 && !allSelected
   const currentPage = Math.min(
     page,
-    Math.max(0, Math.ceil(rows.length / PAGE_SIZE) - 1)
+    Math.max(0, Math.ceil((totalRows ?? rows.length) / PAGE_SIZE) - 1)
   )
   const focusPage = continuous ? null : currentPage
   const focusSelection = focusKey ? selected : null
   // Details renders only the viewport and one page of overscan on either side.
   // Fixed-height browsing rows keep page jumps and scrollbar positions exact.
-  const startIndex = continuous
-    ? Math.max(0, Math.floor(scrollTop / BROWSE_ROW_HEIGHT) - PAGE_SIZE)
-    : currentPage * PAGE_SIZE
-  const endIndex = continuous
-    ? Math.min(
-        rows.length,
-        Math.ceil((scrollTop + viewportHeight) / BROWSE_ROW_HEIGHT) + PAGE_SIZE
-      )
-    : Math.min(rows.length, (currentPage + 1) * PAGE_SIZE)
+  const startIndex =
+    totalRows !== undefined
+      ? 0
+      : continuous
+        ? Math.max(0, Math.floor(scrollTop / BROWSE_ROW_HEIGHT) - PAGE_SIZE)
+        : currentPage * PAGE_SIZE
+  const endIndex =
+    totalRows !== undefined
+      ? rows.length
+      : continuous
+        ? Math.min(
+            rows.length,
+            Math.ceil((scrollTop + viewportHeight) / BROWSE_ROW_HEIGHT) +
+              PAGE_SIZE
+          )
+        : Math.min(rows.length, (currentPage + 1) * PAGE_SIZE)
   const shown = rows.slice(startIndex, endIndex)
   const scrollToIndex = (index: number) => {
     const scroller = scrollRef.current
@@ -95,7 +105,26 @@ export default function ObservationTable<
   const visible = (key: string) =>
     selectedColumns === 'all' || selectedColumns.has(key)
   const shownColumns = columns.filter((column) => visible(column.uid))
+  const columnGroups: { name?: string; columns: ObservationColumn[] }[] = []
+  for (const column of shownColumns) {
+    const previous = columnGroups.at(-1)
+    if (column.group && previous?.name === column.group)
+      previous.columns.push(column)
+    else columnGroups.push({ name: column.group, columns: [column] })
+  }
+  const grouped = columnGroups.some(({ name }) => name)
   const header = `${tableStyles.headerCell} ${tableStyles.header} text-left`
+  const columnHeader = (column: ObservationColumn, rowSpan?: number) => (
+    <th
+      key={column.uid}
+      scope="col"
+      data-column={column.uid}
+      rowSpan={rowSpan}
+      className={`${header} ${column.numeric ? '!text-right' : ''}`}
+    >
+      {column.header ?? column.name}
+    </th>
+  )
 
   useEffect(() => {
     if (continuous && scrollPageRef.current === currentPage) {
@@ -140,10 +169,12 @@ export default function ObservationTable<
     ).find((row) => row.dataset.rowKey === focusKey)
     if (target && scrollRef.current) {
       // Scroll only this table; do not move the modal or the page behind it.
+      const headerHeight =
+        scrollRef.current.querySelector('thead')?.offsetHeight ?? 36
       scrollRef.current.scrollTop +=
         target.getBoundingClientRect().top -
         scrollRef.current.getBoundingClientRect().top -
-        36
+        headerHeight
     }
   }, [focusKey, focusSelection, continuous, focusPage, firstKey, lastKey])
 
@@ -209,13 +240,31 @@ export default function ObservationTable<
           aria-label={t('qc.table_label')}
           aria-rowcount={continuous ? rows.length + 1 : undefined}
         >
+          {grouped && (
+            <>
+              <colgroup />
+              {columnGroups.map(({ columns }) => (
+                <colgroup key={columns[0].uid} span={columns.length} />
+              ))}
+              <colgroup />
+            </>
+          )}
           <thead className="sticky top-0 z-10">
             <tr>
-              <th scope="col" className={`${header} w-8`}>
+              <th
+                scope="col"
+                data-column="selection"
+                rowSpan={grouped ? 2 : undefined}
+                className={`${header} w-8`}
+              >
                 <input
                   ref={selectAllRef}
                   type="checkbox"
-                  aria-label={t('qc.select_filtered')}
+                  aria-label={t(
+                    totalRows === undefined
+                      ? 'qc.select_filtered'
+                      : 'qc.select_page'
+                  )}
                   aria-checked={partlySelected ? 'mixed' : allSelected}
                   checked={allSelected}
                   disabled={disabled || !rows.length}
@@ -229,17 +278,23 @@ export default function ObservationTable<
                   }}
                 />
               </th>
-              {shownColumns.map((column) => (
-                <th
-                  key={column.uid}
-                  scope="col"
-                  className={`${header} ${column.numeric ? '!text-right' : ''}`}
-                >
-                  {column.header ?? column.name}
-                </th>
-              ))}
+              {columnGroups.map(({ name, columns }) =>
+                name ? (
+                  <th
+                    key={columns[0].uid}
+                    scope="colgroup"
+                    colSpan={columns.length}
+                    className={`${header} !text-center`}
+                  >
+                    {name}
+                  </th>
+                ) : (
+                  columnHeader(columns[0], grouped ? 2 : undefined)
+                )
+              )}
               <th
                 scope="col"
+                rowSpan={grouped ? 2 : undefined}
                 className={`${header} ${tableStyles.columnOptions}`}
               >
                 <TableColumnMenu
@@ -254,6 +309,13 @@ export default function ObservationTable<
                 />
               </th>
             </tr>
+            {grouped && (
+              <tr>
+                {columnGroups.flatMap(({ name, columns }) =>
+                  name ? columns.map((column) => columnHeader(column)) : []
+                )}
+              </tr>
+            )}
           </thead>
           <tbody>
             {continuous && startIndex > 0 && (
@@ -328,13 +390,13 @@ export default function ObservationTable<
       </div>
       <TablePagination
         page={currentPage + 1}
-        pages={Math.max(1, Math.ceil(rows.length / PAGE_SIZE))}
+        pages={Math.max(1, Math.ceil((totalRows ?? rows.length) / PAGE_SIZE))}
         onPage={(next) => {
           scrollPageRef.current = null
           scrollToIndex((next - 1) * PAGE_SIZE)
           onPage(next - 1)
         }}
-        total={`${t('general.total')}: ${rows.length.toLocaleString()}`}
+        total={`${t('general.total')}: ${(totalRows ?? rows.length).toLocaleString()}`}
       />
     </div>
   )

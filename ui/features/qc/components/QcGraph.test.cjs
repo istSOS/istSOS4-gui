@@ -710,3 +710,93 @@ test('QC plots aggregate zero values and selection at the interval end while sho
   )
   assert.ok(tooltip.includes('210'))
 })
+
+test('bounded viewport retains full axes and manual zoom while replacing numerical samples', (context) => {
+  const changes = []
+  const extent = [rows[0].ts, rows[0].ts + 365 * 86400000]
+  const viewport = {
+    extent,
+    qualityBuckets: [[extent[0], extent[1], { pass: 4999, failed: 1 }]],
+    selectionVersion: 0,
+    selectionExtent: null,
+    cadenceMs: 60000,
+    onChange: (...range) => changes.push(range),
+    onRangeSelect() {},
+  }
+  const app = mount(context, { rows: rows.slice(0, 5), viewport })
+  assert.equal(app.series('qc-quality').option.data.length, 2)
+  assert(
+    app.chart.renderToSVGString().includes('#d03b3b'),
+    'isolated failure must use original failed colour'
+  )
+  app.chart.dispatchAction({ type: 'dataZoom', start: 10, end: 20 })
+  const before = extents(app.chart)
+  assert(changes.length > 0)
+  app.render({ rows: rows.slice(10, 15), viewport: { ...viewport } })
+  assert.deepEqual(
+    extents(app.chart),
+    before,
+    'replacing M4 samples must not reset zoom'
+  )
+  assert.equal(app.chart.getOption().xAxis[0].min, extent[0])
+  assert.equal(app.chart.getOption().xAxis[0].max, extent[1])
+  app.reset()
+  assert.deepEqual(extents(app.chart)[0], extent)
+})
+
+test('bounded viewport brushing delegates the complete temporal interval to its workspace', (context) => {
+  const ranges = []
+  const app = mount(context, {
+    rows: rows.filter((_, i) => i % 10 === 0),
+    viewport: {
+      extent: [rows[0].ts, rows[99].ts],
+      qualityBuckets: [],
+      selectionVersion: 0,
+      selectionExtent: null,
+      cadenceMs: 60000,
+      onChange() {},
+      onRangeSelect: (...range) => ranges.push(range),
+    },
+  })
+  dragBrush(app.chart, rows[11].ts, rows[78].ts)
+  assert(ranges.length > 0)
+  assert(Math.abs(ranges.at(-1)[0] - rows[11].ts) < 1)
+  assert(Math.abs(ranges.at(-1)[1] - rows[78].ts) < 1)
+})
+
+test('a single-observation local viewport keeps a non-degenerate time axis', (context) => {
+  const stamp = rows[0].ts
+  const app = mount(context, {
+    rows: rows.slice(0, 1),
+    viewport: {
+      extent: [stamp, stamp],
+      qualityBuckets: [],
+      selectionVersion: 0,
+      selectionExtent: null,
+      cadenceMs: 60000,
+      onChange() {},
+      onRangeSelect() {},
+    },
+  })
+  const [start, end] = extents(app.chart)[0]
+  assert(start < stamp && end > stamp)
+})
+
+test('local QC renders immutable original quality separately from staged working results', (context) => {
+  const extent = [rows[0].ts, rows[99].ts]
+  const app = mount(context, {
+    viewport: {
+      extent,
+      qualityBuckets: [[...extent, { failed: 1 }]],
+      originalQualityBuckets: [[...extent, { pass: 1 }]],
+      selectionVersion: 0,
+      selectionExtent: null,
+      cadenceMs: 60000,
+      onChange() {},
+      onRangeSelect() {},
+    },
+  })
+  const lanes = app.series('qc-quality').option.data
+  assert.equal(lanes.find((row) => row[2] === 0)[3], 0)
+  assert.equal(lanes.find((row) => row[2] === 1)[3], 1)
+})

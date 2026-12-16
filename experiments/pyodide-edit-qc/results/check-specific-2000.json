@@ -1,0 +1,286 @@
+{
+  "date": "2026-12-11",
+  "method": "One GUI-triggered Run all per check before/after, integrated Local editor with 2,000 primary observations and 62 history rows from the existing authenticated paginated SensorThings fixture. Runtime loading excluded; temporary Worker timing/digest hooks removed after measurement. All checks run separately, in two fresh workspaces with at most four configured checks.",
+  "samplingFrequency": "PT1M",
+  "primaryInterval": [
+    "2025-01-02T00:00:00Z",
+    "2025-01-03T09:19:00Z"
+  ],
+  "digestFields": [
+    "quality tokens",
+    "pending check bits",
+    "stale check bits",
+    "outcome states",
+    "outcome reasons"
+  ],
+  "before": [
+    {
+      "group": 0,
+      "slot": 1,
+      "message": "QC all: 1:flagRange(min=-20,max=40)",
+      "workerMs": 861.5999999996275,
+      "roundTripMs": 866,
+      "digest": "8b1cca1e3db07a75e4e593fc4956af8baef34618c79472292aad4f7ed848ccf2",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 2,
+      "message": "QC all: 2:flagNAN",
+      "workerMs": 812.2999999998137,
+      "roundTripMs": 816.7000000001863,
+      "digest": "0b70dc4cc333002681729638fd9d96aa8861b8b1c98f2efbca1a35c87b5514a3",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 3,
+      "message": "QC all: 3:flagConstants(window=\"60min\",thresh=0,min_periods=40)",
+      "workerMs": 1187.1999999997206,
+      "roundTripMs": 1192.8999999999069,
+      "digest": "bd99db1f7256a73ba9e74eeac354e4a6589410abe875c608d2383a905347dece",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 4,
+      "message": "QC all: 4:flagByVariance(window=\"60min\",thresh=0.01)",
+      "workerMs": 18534.69999999972,
+      "roundTripMs": 18539,
+      "digest": "6e833a8852cab1835fd3af427cd27a909c54cfad82e455a7643a0492bbe415a0",
+      "counts": {
+        "pending": 2,
+        "failed": 0,
+        "passed": 1998,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 1,
+      "message": "QC all: 1:flagZScore(window=\"60min\",thresh=3,center=false,method=\"standard\",min_periods=40)",
+      "workerMs": 1265.4000000003725,
+      "roundTripMs": 1270.6999999997206,
+      "digest": "265d110d36c3f28f8e515658a1b119aa3e9052f954c30cdc0bdf8bd8d87343de",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 2,
+      "message": "QC all: 2:flagZScore(window=\"60min\",thresh=3,center=false,method=\"modified\",min_periods=40)",
+      "workerMs": 1279.1999999997206,
+      "roundTripMs": 1283.2999999998137,
+      "digest": "884fb7861556bc0ae15c8b7bcab0e0a08d7457c204e0c34b1e21c6ae3c51a24c",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 3,
+      "message": "QC all: 3:flagJumps(window=\"60min\",thresh=3,min_periods=40)",
+      "workerMs": 1126.3000000002794,
+      "roundTripMs": 1134.6999999997206,
+      "digest": "e763019b192a1811d6a4ebb621ae7e753c1cdba2880b8f8f8725910a8fe43798",
+      "counts": {
+        "pending": 2,
+        "failed": 0,
+        "passed": 1998,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    }
+  ],
+  "after": [
+    {
+      "group": 0,
+      "slot": 1,
+      "message": "QC all: 1:flagRange(min=-20,max=40)",
+      "workerMs": 99.5,
+      "roundTripMs": 120.5,
+      "digest": "8b1cca1e3db07a75e4e593fc4956af8baef34618c79472292aad4f7ed848ccf2",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 2,
+      "message": "QC all: 2:flagNAN",
+      "workerMs": 168.40000000037253,
+      "roundTripMs": 201.79999999981374,
+      "digest": "0b70dc4cc333002681729638fd9d96aa8861b8b1c98f2efbca1a35c87b5514a3",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 3,
+      "message": "QC all: 3:flagConstants(window=\"60min\",thresh=0,min_periods=40)",
+      "workerMs": 182,
+      "roundTripMs": 207.29999999981374,
+      "digest": "bd99db1f7256a73ba9e74eeac354e4a6589410abe875c608d2383a905347dece",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 0,
+      "slot": 4,
+      "message": "QC all: 4:flagByVariance(window=\"60min\",thresh=0.01)",
+      "workerMs": 448.40000000037253,
+      "roundTripMs": 452.6999999997206,
+      "digest": "6e833a8852cab1835fd3af427cd27a909c54cfad82e455a7643a0492bbe415a0",
+      "counts": {
+        "pending": 2,
+        "failed": 0,
+        "passed": 1998,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 1,
+      "message": "QC all: 1:flagZScore(window=\"60min\",thresh=3,center=false,method=\"standard\",min_periods=40)",
+      "workerMs": 1276.7000000001863,
+      "roundTripMs": 1415.3000000002794,
+      "digest": "265d110d36c3f28f8e515658a1b119aa3e9052f954c30cdc0bdf8bd8d87343de",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 2,
+      "message": "QC all: 2:flagZScore(window=\"60min\",thresh=3,center=false,method=\"modified\",min_periods=40)",
+      "workerMs": 1264.3000000002794,
+      "roundTripMs": 1268,
+      "digest": "884fb7861556bc0ae15c8b7bcab0e0a08d7457c204e0c34b1e21c6ae3c51a24c",
+      "counts": {
+        "pending": 2000,
+        "failed": 0,
+        "passed": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    },
+    {
+      "group": 1,
+      "slot": 3,
+      "message": "QC all: 3:flagJumps(window=\"60min\",thresh=3,min_periods=40)",
+      "workerMs": 1119.7000000001863,
+      "roundTripMs": 1124,
+      "digest": "e763019b192a1811d6a4ebb621ae7e753c1cdba2880b8f8f8725910a8fe43798",
+      "counts": {
+        "pending": 2,
+        "failed": 0,
+        "passed": 1998,
+        "accepted": 0,
+        "rejected": 0,
+        "not_reviewed": 2000,
+        "all": 2000,
+        "changed": 2000,
+        "selected": 0
+      }
+    }
+  ]
+}

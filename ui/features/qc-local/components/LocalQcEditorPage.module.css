@@ -1,0 +1,53 @@
+.table :global([role='region']) {
+  border: 1px solid hsl(var(--heroui-default-200));
+  border-radius: 0.5rem;
+}
+
+.table :global(table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.table :global(thead th) {
+  height: 1.5rem;
+  color: hsl(var(--heroui-foreground));
+  border-bottom: 1px solid hsl(var(--heroui-default-200));
+}
+
+.table :global(th[scope='colgroup']) {
+  border-inline: 1px solid hsl(var(--heroui-default-200));
+}
+
+.table :global(tbody td) {
+  height: 1.25rem;
+  padding-block: 0;
+  font-size: 0.72rem;
+}
+
+.table :global(tbody input[type='checkbox']) {
+  vertical-align: middle;
+}
+
+/* Freeze the selection and time columns when the grouped table scrolls. */
+.table :global(tbody td:first-child) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: inherit;
+}
+.table :global(th[data-column='selection']) {
+  position: sticky;
+  left: 0;
+  z-index: 11;
+}
+.table :global(tbody td:has(time)) {
+  position: sticky;
+  left: 2rem;
+  z-index: 2;
+  background-color: inherit;
+}
+.table :global(th[data-column='time']) {
+  position: sticky;
+  left: 2rem;
+  z-index: 11;
+}

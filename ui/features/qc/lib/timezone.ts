@@ -1,8 +1,8 @@
 const MINUTE = 60000
 
 export const UTC_OFFSETS = Array.from(
-  { length: 105 },
-  (_, index) => -720 + index * 15
+  { length: 53 },
+  (_, index) => -720 + index * 30
 )
 export const validUtcOffset = (value: unknown): value is number =>
   typeof value === 'number' &&
@@ -47,23 +47,27 @@ export function fromOffsetInput(local: string, minutes: number): string {
     : ''
 }
 
-export function formatObservationTime(value: string, minutes: number): string {
+export function formatObservationTime(
+  value: string,
+  minutes: number,
+  compact = false
+): string {
   return value
     .split('/')
     .map((instant) => {
-      const timestamp = Date.parse(instant)
+      const timestamp = compact ? utcTimestamp(instant) : Date.parse(instant)
       if (!Number.isFinite(timestamp)) return instant
-      if (minutes === 0 && instant.endsWith('Z')) return instant
+      if (!compact && minutes === 0 && instant.endsWith('Z')) return instant
       const iso = new Date(timestamp + minutes * MINUTE).toISOString()
       // Minute offsets do not change fractional seconds; retain source precision.
       const fraction = instant.match(/\.(\d+)/)?.[1]
       return (
-        iso.slice(0, 19) +
+        (compact ? iso.slice(0, 19).replace('T', ' ') : iso.slice(0, 19)) +
         (fraction ? `.${fraction}` : '') +
-        formatUtcOffset(minutes)
+        (compact ? '' : formatUtcOffset(minutes))
       )
     })
-    .join('/')
+    .join(compact ? ' / ' : '/')
 }
 
 export function chartTimeLabel(

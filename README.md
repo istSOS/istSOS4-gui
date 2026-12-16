@@ -47,7 +47,7 @@ docker compose -f dev-docker-compose.yaml -f dev-docker-compose.vpn.yaml up -d
 The GUI stays on port `2000`. When enabled, SaQC is reached at
 `http://127.0.0.1:8000` and listens only on the host's loopback interface.
 Keep `SAQC_SERVICE_URL=http://saqc:8000` in `.env`; the override translates it
-for host networking. An unset or empty value still disables the editor. Enable
+for host networking. An unset or empty value disables the SaQC service endpoints. Enable
 the worker with `COMPOSE_PROFILES=saqc` in `.env` or `--profile saqc`.
 
 Use the same two `-f` arguments with `down` to stop this setup. To return to
@@ -84,13 +84,16 @@ Production Docker images built from this source accept the setting at container
 startup. For a direct Next.js production deployment, set it before `npm run build`.
 
 
-### Optional SaQC editor
+### Edit & QC
 
-The **Edit & QC** page (`/qc`, under the configured GUI base path) fills the
-available page with a graph and an editable observation table. Draft edits and
-SaQC previews are kept separately from the observations on the server.
+The **Edit & QC** toolbar button opens `/qc` under the configured GUI base path.
+The editor runs quality checks in a browser worker and uses the selected data
+source to load observations. Bookmarks to `/qc/local` redirect to `/qc` with the
+source, Datastream and time selection preserved.
 
-To enable it, add this server-only setting to `.env`:
+### Optional SaQC service for the previous editor
+
+To enable the service endpoints, add this server-only setting to `.env`:
 
 ```dotenv
 SAQC_SERVICE_URL=http://saqc:8000
@@ -107,8 +110,8 @@ with `docker-compose.yml`. An external deployment of `qc-service` can also be
 used by setting `SAQC_SERVICE_URL` to its URL. The service exposes `POST /preview`
 and retains `GET /hello` as a connection diagnostic.
 
-Without `SAQC_SERVICE_URL`, the navigation entry is hidden and both `/qc` and
-`/api/qc/hello` return 404. With authorization enabled, the demo is limited to
+Without `SAQC_SERVICE_URL`, `/api/qc/hello` returns 404. With authorization
+enabled, the service is limited to
 the primary source's `administrator`, `editor`, and `obs_manager` roles. Each
 data request also verifies editing-role authentication against the selected
 source's authenticated `/Users` route and reads observations with that source's
@@ -120,7 +123,7 @@ The Python port is internal to the Docker network; its URL and istSOS tokens
 are never passed between Python and the browser. Python receives observations
 from Next.js and has no database credentials or write operations.
 
-The editor is a five-step workflow. Moving backward retains the active draft,
+The previous server-backed editor used a five-step workflow. Moving backward retains the active draft,
 selection and chart; further value edits invalidate affected validations.
 Step-specific actions sit above a full-width plot, with the observation table
 visible underneath by default. The table shows 25 rows per page in a limited-height

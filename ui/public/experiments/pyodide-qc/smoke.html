@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prova rapida SaQC — Chrome / Firefox</title>
+<style>
+  body { font: 16px system-ui, sans-serif; max-width: 900px; margin: auto; padding: 24px; }
+  button, a { margin: 8px 12px 8px 0; } button { padding: 8px 12px; }
+  pre { background: #f3f4f6; padding: 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
+</style>
+<h1>Prova rapida SaQC</h1>
+<p>Apri questa stessa pagina in Chrome e Firefox. Il test usa un Web Worker, 512 osservazioni sintetiche, tutti i controlli supportati e una finestra storica di 30 minuti. Confronta i risultati con Python nativo.</p>
+<p>Non esegue lo stress test annuale. Il primo avvio scarica i pacchetti Python e può richiedere più tempo del controllo stesso. Servono Internet e HTTPS (oppure localhost).</p>
+<button id="run">Avvia prova rapida</button>
+<button id="cancel" disabled>Interrompi e libera il worker</button>
+<a id="download" hidden>Scarica risultato JSON</a>
+<p id="status" role="status">Pronto.</p>
+<pre id="results" aria-label="Dettagli della prova"></pre>
+<script>
+let worker;
+let downloadUrl;
+const run = document.getElementById('run');
+const cancel = document.getElementById('cancel');
+const download = document.getElementById('download');
+const status = document.getElementById('status');
+const output = document.getElementById('results');
+window.smokeDone = false;
+window.smokeResult = null;
+
+function finish() {
+  worker?.terminate();
+  worker = null;
+  run.disabled = false;
+  cancel.disabled = true;
+  window.smokeDone = true;
+  window.smokeResult.finishedAt = new Date().toISOString();
+  if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+  downloadUrl = URL.createObjectURL(new Blob([JSON.stringify(window.smokeResult, null, 2) + '\n'], {type: 'application/json'}));
+  download.href = downloadUrl;
+  download.download = 'pyodide-qc-smoke-' + (/Firefox\//.test(navigator.userAgent) ? 'firefox' : 'browser') + '.json';
+  download.hidden = false;
+}
+function record(data) {
+  window.smokeResult.events.push(data);
+  output.textContent += JSON.stringify(data, null, 2) + '\n';
+}
+run.onclick = () => {
+  worker?.terminate();
+  window.smokeDone = false;
+  window.smokeResult = {startedAt: new Date().toISOString(), userAgent: navigator.userAgent, passed: false, events: []};
+  output.textContent = '';
+  download.hidden = true;
+  run.disabled = true;
+  cancel.disabled = false;
+  status.textContent = 'Caricamento runtime e pacchetti…';
+  try {
+    if (!window.Worker || !window.WebAssembly || !window.crypto?.subtle) throw new Error('Servono Web Worker, WebAssembly e un contesto sicuro (HTTPS o localhost).');
+    worker = new Worker('./worker.js?smoke=' + Date.now());
+    worker.onmessage = ({data}) => {
+      record(data);
+      if (data.stage === 'smoke-start') status.textContent = 'Controlli QC e confronto con Python nativo…';
+      if (data.stage === 'smoke-passed') window.smokeResult.passed = true;
+      if (data.stage === 'error') { window.smokeResult.passed = false; window.smokeResult.error = data.detail; }
+      if (data.stage === 'complete') {
+        status.textContent = window.smokeResult.passed ? 'SUPERATO — controlli QC e storico equivalenti al riferimento nativo.' : 'NON SUPERATO — consulta i dettagli e scarica il risultato.';
+        finish();
+      }
+    };
+    worker.onerror = (error) => {
+      record({stage: 'error', detail: error.message});
+      window.smokeResult.passed = false;
+      status.textContent = 'Errore nel worker: consulta i dettagli.';
+      finish();
+    };
+    worker.postMessage({type: 'smoke'});
+  } catch (error) {
+    record({stage: 'error', detail: String(error)});
+    status.textContent = 'Impossibile avviare: consulta i dettagli.';
+    finish();
+  }
+};
+cancel.onclick = () => {
+  window.smokeResult.passed = false;
+  record({stage: 'cancelled', detail: 'Prova interrotta; worker e dati eliminati.'});
+  status.textContent = 'Prova interrotta.';
+  finish();
+};
+window.addEventListener('pagehide', () => worker?.terminate());
+if (new URLSearchParams(location.search).has('autorun')) run.click();
+</script>
+</html>

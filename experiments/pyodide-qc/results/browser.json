@@ -1,0 +1,1738 @@
+{
+  "capturedAt": "2026-12-03T17:01:28.789Z",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/158.0.8127.107",
+    "revision": "@03768130ff041b65ae5b9ec12e4f1902756ffb44",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "jsVersion": "15.8.62.84"
+  },
+  "events": [
+    {
+      "stage": "runtime",
+      "detail": "Loading https://cdn.jsdelivr.net/pyodide/v0.29.3/full/",
+      "elapsedMs": 2.7999999970197678
+    },
+    {
+      "stage": "runtime-ready",
+      "detail": {
+        "version": "0.29.3",
+        "wasmAllocatedBytes": 20971520
+      },
+      "elapsedMs": 792.5999999940395
+    },
+    {
+      "stage": "dependencies",
+      "detail": "Loading scientific packages and isolated experimental wheels",
+      "elapsedMs": 792.5999999940395
+    },
+    {
+      "stage": "success",
+      "detail": "Headless SaQC imported with resolved dependencies; upstream fastdtw fallback installed",
+      "elapsedMs": 9736.19999999553
+    },
+    {
+      "stage": "versions",
+      "detail": {
+        "python": "3.13.2 (main, Jan 28 2026, 03:36:02) [Clang 21.0.0git (https:/github.com/llvm/llvm-project 2f05451198e2f222ec66cec489",
+        "saqc": "2.7.0.post3+pyodide1",
+        "fastdtw": "0.3.4+python1",
+        "numpy": "2.2.5",
+        "pandas": "2.3.3",
+        "scipy": "1.14.1",
+        "matplotlib": "3.8.4",
+        "scikit-learn": "1.7.0",
+        "pyarrow": "22.0.0",
+        "pydantic": "2.12.5",
+        "Click": "8.3.1",
+        "docstring_parser": "0.18.0",
+        "fancy-collections": "0.3.0",
+        "outlier-utils": "0.0.5",
+        "typing_extensions": "4.15.0"
+      },
+      "elapsedMs": 9750.89999999851
+    },
+    {
+      "stage": "equivalence-start",
+      "detail": "Comparing every supported check, individual/batched historical buffers, service masks, missing values and DTW fixture against original native SaQC",
+      "elapsedMs": 9754.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": null,
+        "operation": "equivalence",
+        "seconds": 68.75469999999552,
+        "result": {
+          "equivalent": true,
+          "differences": [],
+          "checks": 7,
+          "serviceTests": {
+            "tests": 33,
+            "failures": 0,
+            "errors": 0
+          },
+          "historicalTargetsPerCheck": 512,
+          "numericQuantization": 1e-8,
+          "excludedMetadata": [
+            "service_previews/*/engineVersion"
+          ]
+        },
+        "wasmAllocatedBeforeBytes": 237830144,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 68704.29999999702,
+        "dataframeAccountedBytes": 0,
+        "theoreticalIndexAndValueBytes": 0
+      },
+      "elapsedMs": 78569.39999999851
+    },
+    {
+      "stage": "equivalence-passed",
+      "detail": {
+        "equivalent": true,
+        "differences": [],
+        "checks": 7,
+        "serviceTests": {
+          "tests": 33,
+          "failures": 0,
+          "errors": 0
+        },
+        "historicalTargetsPerCheck": 512,
+        "numericQuantization": 1e-8,
+        "excludedMetadata": [
+          "service_previews/*/engineVersion"
+        ],
+        "unsupportedInteractiveOperations": {
+          "flagByClick": "flagByClick requires an interactive Matplotlib backend",
+          "plot": "Interactive plot unavailable with Agg; supply a path or axes"
+        }
+      },
+      "elapsedMs": 78579.09999999404
+    },
+    {
+      "stage": "complete",
+      "detail": {
+        "equivalent": true,
+        "datasetSize": null
+      },
+      "elapsedMs": 78579.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "create",
+        "seconds": 0.11509999999403954,
+        "result": {
+          "rows": 20000,
+          "seed": 20261127,
+          "input": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d",
+          "missing": 32,
+          "dataframeAccountedBytes": 320000,
+          "theoreticalIndexAndValueBytes": 320000
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 65.09999999403954,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 78748.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:0"
+      },
+      "elapsedMs": 78748.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:0",
+        "seconds": 0.007700000002980233,
+        "result": {
+          "flags": "151289e6a26c241243f8ac3c8c2f84260b9f0b3e14ccebf9571396e5e96ebad1",
+          "bad": 20,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 78866.89999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:1"
+      },
+      "elapsedMs": 78866.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:1",
+        "seconds": 0.007600000001490116,
+        "result": {
+          "flags": "13f3003c35e629435a1dedf2fba62e6cfb26c1ad0c1239c6871bda57e5e58ec9",
+          "bad": 32,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.29999999701976776,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 78987.79999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:2"
+      },
+      "elapsedMs": 78987.79999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:2",
+        "seconds": 0.012200000002980231,
+        "result": {
+          "flags": "39098d008a999874a5ce0bee51f1a3d8162d5e3e6e0923afe2058bf50103b071",
+          "bad": 80,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.29999999701976776,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 79104.39999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:3"
+      },
+      "elapsedMs": 79104.39999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:3",
+        "seconds": 0.011599999994039536,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.09999999403953552,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 79224.5
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:4"
+      },
+      "elapsedMs": 79224.5
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:4",
+        "seconds": 0.021099999994039536,
+        "result": {
+          "flags": "ab6045b4e4fb4c75deb555a4fa2b40cc4225206cf4031cc7825c38f424f2a1f2",
+          "bad": 440,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.09999999403953552,
+        "dataframeAccountedBytes": 320000,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 79338.79999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:5"
+      },
+      "elapsedMs": 79338.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:5",
+        "seconds": 0.184,
+        "result": {
+          "flags": "60e426ca8a3aa4c70b28be2e53d335e1cd5cbe3d9b05e52c1001d80683f3c1f1",
+          "bad": 32,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 134,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 79591.29999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:6"
+      },
+      "elapsedMs": 79591.39999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "check:6",
+        "seconds": 3.9836999999955296,
+        "result": {
+          "flags": "39098d008a999874a5ce0bee51f1a3d8162d5e3e6e0923afe2058bf50103b071",
+          "bad": 80,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 3933.60000000149,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 83644.89999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "correction"
+      },
+      "elapsedMs": 83644.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "correction",
+        "seconds": 0.01,
+        "result": {
+          "values": "7802f4dc53cff94cb6d2b06f15219a43054b5899f6b464db0695d83c7bff9801"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 83762.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "interpolation"
+      },
+      "elapsedMs": 83762.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "interpolation",
+        "seconds": 0.0025,
+        "result": {
+          "values": "f2deeffeeb3eedb759dd69e9080a0dad3651b46254a5c18e1a1be7386fdc6139",
+          "remainingMissing": 1
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 83877
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "downsample"
+      },
+      "elapsedMs": 83877
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "downsample",
+        "seconds": 0.06560000000149012,
+        "result": {
+          "pointCount": 3991,
+          "selectedIndices": "1cccc4c331948f75b68fa94c519350d0070ceb2af42e132bbffc4156e5597eeb"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 15.400000005960464,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 84002.59999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:30min",
+        "targetBatch": 1
+      },
+      "elapsedMs": 84003.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:30min:0",
+        "seconds": 0.6455,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "7102ecd5389b7b2bc856e5e2d0921ffd8380a329b96796da61f046555e9c6704",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 595.5,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 84705.09999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:30min",
+        "targetBatch": 2
+      },
+      "elapsedMs": 84705.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:30min:128",
+        "seconds": 0.6438000000044704,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 593.8000000044703,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 85405.59999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:6h",
+        "targetBatch": 1
+      },
+      "elapsedMs": 85405.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:6h:0",
+        "seconds": 1.236,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "7102ecd5389b7b2bc856e5e2d0921ffd8380a329b96796da61f046555e9c6704",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 1186,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 86706
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:6h",
+        "targetBatch": 2
+      },
+      "elapsedMs": 86706
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "historical:6h:128",
+        "seconds": 1.2035,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 1153.5,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 87965.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "repeat:0",
+        "seconds": 0.011799999997019767,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 88076.59999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "repeat:1",
+        "seconds": 0.012200000002980231,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 88184.39999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "repeat:2",
+        "seconds": 0.0115,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.19999999552965164,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 88294.39999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "repeat:3",
+        "seconds": 0.011699999995529651,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.09999999403953552,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 88415.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 20000,
+        "operation": "repeat:4",
+        "seconds": 0.0125,
+        "result": {
+          "flags": "7371a9fbfb5ed544ee3c1c72e693aaae01d2826ca61e1b18347cdde5dbabb6fd",
+          "bad": 27,
+          "missing": 32,
+          "values": "7bbd7eec0ff7fad4ca973dbc7689767ce41abc23be31d6e4d324c48a6cfffc6d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 717340,
+        "theoreticalIndexAndValueBytes": 320000
+      },
+      "elapsedMs": 88528.89999999851
+    },
+    {
+      "stage": "complete",
+      "detail": {
+        "equivalent": true,
+        "datasetSize": 20000
+      },
+      "elapsedMs": 88528.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "create",
+        "seconds": 0.1315,
+        "result": {
+          "rows": 52560,
+          "seed": 20261127,
+          "input": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c",
+          "missing": 73,
+          "dataframeAccountedBytes": 840960,
+          "theoreticalIndexAndValueBytes": 840960
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 81.40000000596046,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 88719.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:0"
+      },
+      "elapsedMs": 88719.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:0",
+        "seconds": 0.011399999998509883,
+        "result": {
+          "flags": "a277af4da255795c6b9f65039480e26e13ffa4649169ec31828d050c1f1c5609",
+          "bad": 52,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 88837.79999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:1"
+      },
+      "elapsedMs": 88837.79999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:1",
+        "seconds": 0.011299999997019767,
+        "result": {
+          "flags": "c6049b5b8b5037aa695c9735b84041f73f505a8ae649f97f73f6f0a1f5e8a551",
+          "bad": 73,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 88960
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:2"
+      },
+      "elapsedMs": 88960
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:2",
+        "seconds": 0.0195,
+        "result": {
+          "flags": "d393707d882b79c62a2d3287292995e33b0a12f864b56d901a048b68df369476",
+          "bad": 160,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.09999999403953552,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 89085.09999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:3"
+      },
+      "elapsedMs": 89085.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:3",
+        "seconds": 0.01630000000447035,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 89206.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:4"
+      },
+      "elapsedMs": 89206.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:4",
+        "seconds": 0.04079999999701977,
+        "result": {
+          "flags": "593cbf02dd24b2abeb31edc05c2acd9b4aea6fb5e54738c99c89b9926989a26d",
+          "bad": 1108,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 840960,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 89316.89999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:5"
+      },
+      "elapsedMs": 89316.89999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:5",
+        "seconds": 0.4546000000014901,
+        "result": {
+          "flags": "0d15d21b6ca6480ea6f5c6df7b2d312c2612f99897d52c6c127a0e2cca084a0d",
+          "bad": 79,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 404.6000000014901,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 89848.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:6"
+      },
+      "elapsedMs": 89848.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "check:6",
+        "seconds": 10.417,
+        "result": {
+          "flags": "d393707d882b79c62a2d3287292995e33b0a12f864b56d901a048b68df369476",
+          "bad": 160,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 10366.80000000447,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 100328.59999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "correction"
+      },
+      "elapsedMs": 100328.59999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "correction",
+        "seconds": 0.012300000004470348,
+        "result": {
+          "values": "d7bab0c4f5ccb0fa387e8753270b2ac96e7ad1176ad68ce59827bcc5d849b170"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 100447.69999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "interpolation"
+      },
+      "elapsedMs": 100447.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "interpolation",
+        "seconds": 0.003899999998509884,
+        "result": {
+          "values": "b1c15a6d64b7e61cde232447dbabf3bc22fc027bcc549facb84a52182c335b60",
+          "remainingMissing": 1
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 100572.69999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "downsample"
+      },
+      "elapsedMs": 100572.79999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "downsample",
+        "seconds": 0.06989999999850989,
+        "result": {
+          "pointCount": 3995,
+          "selectedIndices": "bce97587ea121beb002509e57b6c3be63aa0b113f2bce1b3b7065b5ae737bb0c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 19.799999997019768,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 100708.5
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:30min",
+        "targetBatch": 1
+      },
+      "elapsedMs": 100709
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:30min:0",
+        "seconds": 0.6875999999940395,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "e45d52979274e104421d0bd9c5146350c872e4699bf44fd7284c99282eff9f44",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 637.5999999940395,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 101461
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:30min",
+        "targetBatch": 2
+      },
+      "elapsedMs": 101461.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:30min:128",
+        "seconds": 0.6909000000059604,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 640.9000000059605,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 102213.89999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:6h",
+        "targetBatch": 1
+      },
+      "elapsedMs": 102214
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:6h:0",
+        "seconds": 1.217,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "e45d52979274e104421d0bd9c5146350c872e4699bf44fd7284c99282eff9f44",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 1167,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 103491
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:6h",
+        "targetBatch": 2
+      },
+      "elapsedMs": 103491
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "historical:6h:128",
+        "seconds": 1.248,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 1198,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 104815
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "repeat:0",
+        "seconds": 0.017,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.09999999403953552,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 104936.5
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "repeat:1",
+        "seconds": 0.01679999999701977,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.19999999552965164,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 105056.59999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "repeat:2",
+        "seconds": 0.0165,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.10000000149011612,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 105166.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "repeat:3",
+        "seconds": 0.016100000001490117,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 105286.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 52560,
+        "operation": "repeat:4",
+        "seconds": 0.016200000002980233,
+        "result": {
+          "flags": "966d1ba30748518df6aeeac87b74caf2ca6fa6f3e78093cb5982469e1338212d",
+          "bad": 63,
+          "missing": 73,
+          "values": "a6f15c52e0b0c823f74f2d54a841891ec1084836396a485fd5df1b3c0fe32e6c"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 2430236,
+        "theoreticalIndexAndValueBytes": 840960
+      },
+      "elapsedMs": 105401
+    },
+    {
+      "stage": "complete",
+      "detail": {
+        "equivalent": true,
+        "datasetSize": 52560
+      },
+      "elapsedMs": 105401
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "create",
+        "seconds": 0.16959999999403955,
+        "result": {
+          "rows": 525600,
+          "seed": 20261127,
+          "input": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+          "missing": 725,
+          "dataframeAccountedBytes": 8409600,
+          "theoreticalIndexAndValueBytes": 8409600
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 119.59999999403954,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 105636.39999999851
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:0"
+      },
+      "elapsedMs": 105636.39999999851
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:0",
+        "seconds": 0.06779999999701977,
+        "result": {
+          "flags": "7d206b2c764f6023fa1bd8defd5d73b1c73ec9a0e97c306127b5ee5ee3360d85",
+          "bad": 526,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 17.799999997019768,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 105765.29999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:1"
+      },
+      "elapsedMs": 105765.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:1",
+        "seconds": 0.06420000000298023,
+        "result": {
+          "flags": "dfec588bcd5edcb289ccb7bf067943db2d95919a173be7bfb02c7c05f6840c78",
+          "bad": 725,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 14.200000002980232,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 105898.29999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:2"
+      },
+      "elapsedMs": 105898.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:2",
+        "seconds": 0.1296000000014901,
+        "result": {
+          "flags": "734c8151c11c83cf244652c41da965f96b6802abb34b83b6fe3d867472814db4",
+          "bad": 1200,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 285409280,
+        "workerTimerDelayMs": 79.60000000149012,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 106089.09999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:3"
+      },
+      "elapsedMs": 106089.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:3",
+        "seconds": 0.08770000000298023,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 285409280,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 37.70000000298023,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 106235.69999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:4"
+      },
+      "elapsedMs": 106235.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:4",
+        "seconds": 0.3362000000029802,
+        "result": {
+          "flags": "a12207d33e2bb44e2384f11765f575c38fe58c67f6a31e150d5100ae43f2f2ea",
+          "bad": 10565,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 286.20000000298023,
+        "dataframeAccountedBytes": 8409600,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 106627.79999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:5"
+      },
+      "elapsedMs": 106628
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:5",
+        "seconds": 4.43209999999404,
+        "result": {
+          "flags": "b659a525e5dba1a7aac9577d11080473e00910075a8d297aca8f844b38482ada",
+          "bad": 828,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 4382.0999999940395,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 111115.5
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:6"
+      },
+      "elapsedMs": 111115.5
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "check:6",
+        "seconds": 98.13069999999553,
+        "result": {
+          "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+          "bad": 1601,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 98080.69999999553,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 209303.19999999553
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "correction"
+      },
+      "elapsedMs": 209303.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "correction",
+        "seconds": 0.02170000000298023,
+        "result": {
+          "values": "599755803eb0bc3983a2d28d3ec9261e66765bc0846074dc7a9bafba8d7b1fa1"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 209411.59999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "interpolation"
+      },
+      "elapsedMs": 209411.59999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "interpolation",
+        "seconds": 0.030200000002980232,
+        "result": {
+          "values": "b85455df4e136ea7e8e6ae38ae3c22cb127173eeca1f5f86732cbb18b2d1e153",
+          "remainingMissing": 1
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 0.20000000298023224,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 209520.79999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "downsample"
+      },
+      "elapsedMs": 209520.79999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "downsample",
+        "seconds": 0.0655,
+        "result": {
+          "pointCount": 4000,
+          "selectedIndices": "5d03339913f49b8e156e78484a042fdf311a239ed198cc5f19fdab7173fdbc49"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 14.899999998509884,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 209645.29999999702
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min",
+        "targetBatch": 1
+      },
+      "elapsedMs": 209645.69999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min:0",
+        "seconds": 0.641,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "e45d52979274e104421d0bd9c5146350c872e4699bf44fd7284c99282eff9f44",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 591,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 210342.5
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min",
+        "targetBatch": 2
+      },
+      "elapsedMs": 210342.5
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min:128",
+        "seconds": 0.6486999999955296,
+        "result": {
+          "window": "30min",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 598.6999999955297,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 211047.09999999404
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:6h",
+        "targetBatch": 1
+      },
+      "elapsedMs": 211047.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:6h:0",
+        "seconds": 1.1604000000059604,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 1,
+          "ran": 128,
+          "badDigest": "e45d52979274e104421d0bd9c5146350c872e4699bf44fd7284c99282eff9f44",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 1110.4000000059605,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 212264
+    },
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:6h",
+        "targetBatch": 2
+      },
+      "elapsedMs": 212264.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:6h:128",
+        "seconds": 1.17,
+        "result": {
+          "window": "6h",
+          "targets": 128,
+          "bad": 0,
+          "ran": 128,
+          "badDigest": "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+          "ranDigest": "01476cf1a34744ed1f8b738f63b753c898716ce9a63b8410a896ab522d5cfc51",
+          "totalTargets": 259
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 1120,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 213490.29999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "repeat:0",
+        "seconds": 0.08329999999701977,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 33.29999999701977,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 213631.19999999553
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "repeat:1",
+        "seconds": 0.08339999999850989,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 33.399999998509884,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 213771
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "repeat:2",
+        "seconds": 0.08389999999850989,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 33.899999998509884,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 213910.09999999404
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "repeat:3",
+        "seconds": 0.08390000000596047,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 33.900000005960464,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 214049.79999999702
+    },
+    {
+      "stage": "result",
+      "detail": {
+        "rows": 525600,
+        "operation": "repeat:4",
+        "seconds": 0.08260000000149012,
+        "result": {
+          "flags": "a291ac15450deae8af71ae7168ffaa2a2cc6afc4fa93fe50167f506e002ed5c4",
+          "bad": 634,
+          "missing": 725,
+          "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d"
+        },
+        "wasmAllocatedBeforeBytes": 342491136,
+        "wasmAllocatedBytes": 342491136,
+        "workerTimerDelayMs": 32.600000001490116,
+        "dataframeAccountedBytes": 21123612,
+        "theoreticalIndexAndValueBytes": 8409600
+      },
+      "elapsedMs": 214189.29999999702
+    },
+    {
+      "stage": "complete",
+      "detail": {
+        "equivalent": true,
+        "datasetSize": 525600
+      },
+      "elapsedMs": 214189.29999999702
+    }
+  ],
+  "done": true,
+  "metrics": {
+    "mainThreadMaxTimerDelayMs": 0.29999999701976776,
+    "maxPingRoundTripMs": 98013,
+    "pongs": 858
+  },
+  "cancellation": [
+    {
+      "stage": "progress",
+      "detail": {
+        "rows": 525600,
+        "operation": "historical:30min",
+        "targetBatch": 1
+      },
+      "elapsedMs": 214706.19999999553
+    },
+    {
+      "stage": "cancelled",
+      "detail": {
+        "terminationCallMs": 0.10000000149011612,
+        "stateDiscarded": true
+      }
+    }
+  ]
+}

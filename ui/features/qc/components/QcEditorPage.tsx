@@ -1,7 +1,7 @@
 'use client'
 
 import { Spinner } from '@heroui/spinner'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import dynamic from 'next/dynamic'
@@ -12,6 +12,8 @@ import UtcDateRangeInputs from '@/components/date-time/UtcDateRangeInputs'
 import { isVersioningEnabled } from '@/config/versioning'
 
 import { useAsOf } from '@/context/AsOfContext'
+
+import { localQcHref } from '@/features/qc-local/lib/entry'
 
 import QcAuditLog from './QcAuditLog'
 import Button from './QcButton'
@@ -27,6 +29,7 @@ import { exportDrafts } from '../lib/export'
 import { changed, rowValue } from '../lib/model'
 import { formatUtcOffset, toOffsetInput } from '../lib/timezone'
 import { useQcEditor } from '../lib/useQcEditor'
+import { useQcWorkflowNavigation } from '../lib/useQcWorkflowNavigation'
 
 const QcGraph = dynamic(() => import('./QcGraph'), { ssr: false })
 const STEPS = ['choose', 'inspect', 'correct', 'validate', 'review'] as const
@@ -40,9 +43,8 @@ export default function QcEditorPage({
   const router = useRouter()
   const { isSnapshot, clearSnapshot } = useAsOf()
   const editor = useQcEditor(accessUnavailable)
-  const mainRef = useRef<HTMLElement>(null)
-  const navigationRef = useRef<HTMLElement>(null)
   const [step, setStep] = useState(1)
+  const { mainRef, footerRef } = useQcWorkflowNavigation(step)
   const [furthest, setFurthest] = useState(1)
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(0)
@@ -127,27 +129,10 @@ export default function QcEditorPage({
             ? t('qc.workflow.confirm_first')
             : '')
 
-  useEffect(() => {
-    const navigation = navigationRef.current
-    const main = mainRef.current
-    if (!navigation || !main) return
-    const measure = () => {
-      main.style.setProperty(
-        '--qc-navigation-height',
-        `${navigation.getBoundingClientRect().height}px`
-      )
-    }
-    const resize = new ResizeObserver(measure)
-    resize.observe(navigation)
-    measure()
-    return () => resize.disconnect()
-  }, [])
-
   function go(next: number) {
     setStep(next)
     setFurthest((previous) => Math.max(previous, next))
     setReviewKeys(null)
-    window.scrollTo({ top: 0, behavior: 'auto' })
   }
 
   function resetView() {
@@ -752,7 +737,7 @@ export default function QcEditorPage({
       )}
 
       <footer
-        ref={navigationRef}
+        ref={footerRef}
         aria-label={t('qc.workflow.navigation')}
         className="fixed inset-x-0 bottom-0 z-50 border-t-2 border-teal-600 bg-teal-50 pb-[env(safe-area-inset-bottom)] shadow-lg dark:border-teal-400 dark:bg-teal-950"
       >
@@ -779,6 +764,21 @@ export default function QcEditorPage({
             />
           </div>
           <div className="flex max-w-full flex-wrap justify-end gap-2">
+            {step === 1 && !editor.loaded && (
+              <Button
+                variant="flat"
+                isDisabled={disabled || !editor.sourceId || !editor.streamId}
+                onPress={() => router.push(localQcHref({
+                  sourceId: editor.sourceId,
+                  datastreamId: editor.streamId,
+                  start: editor.start,
+                  end: editor.end,
+                  utcOffset: editor.utcOffset,
+                }))}
+              >
+                Edit &amp; QC (Local) <span className="text-xs">Experimental</span>
+              </Button>
+            )}
             {step === 1 && (
               <Button
                 color="primary"

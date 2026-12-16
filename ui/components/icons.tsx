@@ -26,7 +26,7 @@ export const LogoIstSOS = ({
     <img
       src={
         process.env.NODE_ENV === 'development'
-          ? `${process.env.NEXT_PUBLIC_BASE_PATH}/istsos_logo.png`
+          ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/istsos_logo.png`
           : '/NEXT_APP_URL/istsos_logo.png'
       }
       width={computedWidth}

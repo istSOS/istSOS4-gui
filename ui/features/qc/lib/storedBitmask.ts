@@ -2,7 +2,7 @@ import { fitsMask } from './bitmask'
 import type { QcDatastream, QcRow, Workspace } from './types'
 
 export function hasStoredConstraints(
-  stream: Pick<QcDatastream, 'constraints'>
+  stream: { constraints: QcDatastream['constraints'] | null }
 ) {
   return (
     Array.isArray(stream.constraints) &&

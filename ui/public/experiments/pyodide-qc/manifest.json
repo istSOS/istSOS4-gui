@@ -1,0 +1,30 @@
+{
+  "sources": {
+    "saqc.whl": {
+      "url": "https://files.pythonhosted.org/packages/52/04/c2e0ab85668bffe5a680cb16fba7706f6b19cc703a35284d919a15d7496e/saqc-2.7.0.post3-py3-none-any.whl",
+      "sha256": "9dda31736343bd859539df64ebe630601453f7fa309b7ea8ccc8661a8db5fb21"
+    },
+    "fastdtw-0.3.4.tar.gz": {
+      "url": "https://files.pythonhosted.org/packages/99/43/30f2d8db076f216b15c10db663b46e22d1750b1ebacd7af6e62b83d6ab98/fastdtw-0.3.4.tar.gz",
+      "sha256": "2350fa6ec36bcad186eaf81f46eff35181baf04e324f522de8aeb43d0243f64f"
+    }
+  },
+  "wheels": [
+    {
+      "filename": "fastdtw-0.3.4+python1-py3-none-any.whl",
+      "sha256": "f8a7aa81facb8540161fbe4cef8365ba0c9f28af1235b069747db65f24905a00"
+    },
+    {
+      "filename": "saqc-2.7.0.post3+pyodide1-py3-none-any.whl",
+      "sha256": "2b6179a9b91947b028765a8bfdc22c33dd29251e8cc6db783f1af8019ef78495"
+    }
+  ],
+  "fastdtwLicenseRevision": "ea13ae2e6761f056623ff1d3ac6c71fcf4f94497",
+  "pythonSources": {
+    "historical.py": "faee1fc581a8f5414022f858db1b1a4c8a3750ceb7efa6d4983d6f006d292612",
+    "engine.py": "0ae5a967f8570c04d419967683303943a1b52742b40af4f132af230f96ff07b9",
+    "test_engine.py": "6c458fddf552cf7e181fa2a630f68bacb3cd3ba4e9b3d03245ae3fdc2b67fe67",
+    "benchmark.py": "862a870e6fec1006d6c027ed243bd41dfef21fd390f2153d569adb4dea94293f",
+    "desktop.py": "57716d5e3205636c7b791852a9673b4626e44464423ff24ebc557f25a9c6a47c"
+  }
+}

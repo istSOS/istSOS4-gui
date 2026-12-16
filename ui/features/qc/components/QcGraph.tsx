@@ -32,6 +32,19 @@ import {
 } from '../lib/timezone'
 import type { Constraint, Drafts, QcRow } from '../lib/types'
 
+export type QcGraphViewport = {
+  extent: [number, number]
+  qualityBuckets: [number, number, Partial<Record<Verdict, number>>][]
+  originalQualityBuckets?: [number, number, Partial<Record<Verdict, number>>][]
+  selectionVersion: number
+  selectionCount?: number
+  brushSelection?: boolean
+  selectionExtent: [number, number] | null
+  cadenceMs: number
+  onChange: (start: number, end: number) => void
+  onRangeSelect: (start: number, end: number) => void
+}
+
 const verdicts = Object.keys(VERDICT_COLORS) as Verdict[]
 // Changing selection must not move the curves between progressive canvas
 // layers. The editor bounds the data to 20,000 observations.
@@ -95,8 +108,10 @@ export default function QcGraph({
   preview,
   unit,
   editing = false,
+  viewport,
 }: {
   rows: QcRow[]
+  viewport?: QcGraphViewport
   drafts: Drafts
   checkCount: number
   constraints?: Constraint[]
@@ -129,15 +144,17 @@ export default function QcGraph({
   const brushSelectionRef = useRef<string[] | null>(null)
   const connectorsRef = useRef<Connector[]>([])
   const drawnConnectorsRef = useRef('')
+  const viewportRef = useRef(viewport)
   function resetZoom() {
     // No target index: reset every zoom controller, including the ones added
     // internally by the box-zoom tool. Keep the selected observations intact.
     chartRef.current?.dispatchAction({ type: 'dataZoom', start: 0, end: 100 })
   }
   useEffect(() => {
+    viewportRef.current = viewport
     onSelectRef.current = onSelect
     rowRef.current = rows
-  }, [onSelect, rows])
+  }, [onSelect, rows, viewport])
 
   useEffect(() => {
     if (!node.current) return
@@ -149,9 +166,27 @@ export default function QcGraph({
       drawConnectors(chart, connectorsRef.current, drawnConnectorsRef)
     })
     resize.observe(node.current)
-    chart.on('datazoom', () =>
+    chart.on('datazoom', () => {
       drawConnectors(chart, connectorsRef.current, drawnConnectorsRef)
-    )
+      const view = viewportRef.current
+      if (!view) return
+      const zoom = (
+        chart.getOption().dataZoom as {
+          startValue?: number
+          endValue?: number
+          start?: number
+          end?: number
+        }[]
+      )[0]
+      view.onChange(
+        zoom.startValue ??
+          view.extent[0] +
+            ((view.extent[1] - view.extent[0]) * (zoom.start ?? 0)) / 100,
+        zoom.endValue ??
+          view.extent[0] +
+            ((view.extent[1] - view.extent[0]) * (zoom.end ?? 100)) / 100
+      )
+    })
     chart.on('click', (params) => {
       const data = params.data as unknown as [number, number, string]
       if (Array.isArray(data) && typeof data[2] === 'string')
@@ -170,6 +205,15 @@ export default function QcGraph({
       }
     })
     chart.on('brushEnd', (event: unknown) => {
+      const range = (event as { areas?: { coordRange?: number[] }[] })
+        .areas?.[0]?.coordRange
+      if (viewportRef.current && range?.length === 2) {
+        viewportRef.current.onRangeSelect(
+          Math.min(...range),
+          Math.max(...range)
+        )
+        return
+      }
       const keys = selectBrushRows(chart, event, rowRef.current)
       brushSelectionRef.current = keys
       onSelectRef.current(keys)
@@ -244,12 +288,24 @@ export default function QcGraph({
     const half = (gaps[Math.floor(gaps.length / 2)] ?? 60000) / 2
     // Both grids need the same full extent before percentages can represent
     // the same time window. Quality runs extend half a sample past each end.
+    const singlePad =
+      viewport && viewport.extent[0] === viewport.extent[1]
+        ? Math.max(viewport.cadenceMs / 2, 1)
+        : 0
     const timeExtent = {
-      min: rows.length ? rows[0].ts - half : undefined,
-      max: rows.length ? rows[rows.length - 1].ts + half : undefined,
+      min: viewport
+        ? viewport.extent[0] - singlePad
+        : rows.length
+          ? rows[0].ts - half
+          : undefined,
+      max: viewport
+        ? viewport.extent[1] + singlePad
+        : rows.length
+          ? rows[rows.length - 1].ts + half
+          : undefined,
     }
     const lanes: number[][] = []
-    if (encoded)
+    if (encoded && !viewport)
       for (const lane of [0, 1]) {
         let open: number[] | null = null
         for (const row of rows) {
@@ -272,6 +328,32 @@ export default function QcGraph({
         }
         if (open) lanes.push(open)
       }
+    if (viewport) {
+      // Retain rare failures independently of numerical M4 extrema.
+      const priority: Verdict[] = [
+        'rejected',
+        'failed',
+        'stale',
+        'unknown',
+        'partial',
+        'missing',
+        'accepted',
+        'pass',
+        'none',
+      ]
+      for (const lane of [0, 1]) {
+        const buckets =
+          lane === 0
+            ? (viewport.originalQualityBuckets ?? viewport.qualityBuckets)
+            : viewport.qualityBuckets
+        for (const [start, end, counts] of buckets) {
+          const verdict =
+            priority.find((key) => (counts[key] ?? 0) > 0) ?? 'none'
+          lanes.push([start, end, lane, verdicts.indexOf(verdict)])
+        }
+      }
+    }
+
     const quality: echarts.CustomSeriesOption = {
       id: 'qc-quality',
       type: 'custom',
@@ -340,7 +422,7 @@ export default function QcGraph({
           left: GRID_LEFT,
           right: GRID_RIGHT,
           top: 38,
-          bottom: encoded ? 80 : 25,
+          bottom: encoded || viewport ? 80 : 25,
         },
         { left: GRID_LEFT, right: GRID_RIGHT, height: 36, bottom: 27 },
       ],
@@ -495,7 +577,7 @@ export default function QcGraph({
           gridIndex: 1,
           data: [t('qc.original'), t('qc.draft')],
           inverse: true,
-          show: encoded,
+          show: encoded || !!viewport,
           axisTick: { show: false },
           axisLine: { show: false },
         },
@@ -614,6 +696,7 @@ export default function QcGraph({
     preview,
     unit,
     editing,
+    viewport,
     t,
   ])
 
@@ -629,13 +712,20 @@ export default function QcGraph({
     const keys = new Set(selected)
     const selectedRows = rows.filter((row) => keys.has(row.key))
     const series = JSON.stringify(rows.map((row) => [row.key, row.ts]))
-    const selection = JSON.stringify([...selected].sort())
+    const selection = viewport
+      ? String(viewport.selectionVersion)
+      : JSON.stringify([...selected].sort())
     const focusSelection =
-      zoomRef.current?.series !== series ||
+      (!viewport && zoomRef.current?.series !== series) ||
       zoomRef.current?.selection !== selection
     // A completed drag owns its cover until another selection replaces it.
     // Table selections must not inherit that range or its brush visual effects.
-    if (focusSelection && selected !== brushSelectionRef.current)
+    if (
+      focusSelection &&
+      (viewport
+        ? !viewport.brushSelection
+        : selected !== brushSelectionRef.current)
+    )
       chart.dispatchAction({ type: 'brush', areas: [] }, { silent: true })
     chart.setOption({
       series: [
@@ -652,14 +742,28 @@ export default function QcGraph({
             symbol: 'none',
             label: { show: false },
             data:
-              selectedRows.length === 1 ? [{ xAxis: selectedRows[0].ts }] : [],
+              (viewport?.selectionCount ?? selectedRows.length) === 1 &&
+              selectedRows.length
+                ? [{ xAxis: selectedRows[0].ts }]
+                : [],
             lineStyle: { color: SELECTION_COLOR },
           },
         },
       ],
     })
     if (focusSelection) {
-      const range = selectionZoom(rows, selected)
+      const extent = viewport?.selectionExtent
+      const padding = extent
+        ? Math.max(viewport!.cadenceMs * 2, (extent[1] - extent[0]) * 0.1)
+        : 0
+      const range = viewport
+        ? extent && viewport.extent[0] < viewport.extent[1]
+          ? {
+              startValue: Math.max(viewport.extent[0], extent[0] - padding),
+              endValue: Math.min(viewport.extent[1], extent[1] + padding),
+            }
+          : null
+        : selectionZoom(rows, selected)
       chart.dispatchAction({
         type: 'dataZoom',
         ...(range ?? { start: 0, end: 100 }),
@@ -676,6 +780,7 @@ export default function QcGraph({
     utcOffset,
     preview,
     unit,
+    viewport,
     t,
   ])
 

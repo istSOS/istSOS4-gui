@@ -1,0 +1,355 @@
+{
+  "capturedAt": "2026-12-10T10:21:11.419Z",
+  "source": "deterministic mock, NOT real data",
+  "browser": {
+    "protocolVersion": "1.3",
+    "product": "Chrome/159.0.8154.58",
+    "revision": "@dddaafb376caed960222ec039fe068737c3bb2db",
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+    "jsVersion": "15.9.128.52"
+  },
+  "entry": {
+    "sourceId": "source-1",
+    "datastreamId": "1",
+    "start": "2025-01-01T00:00:00.000",
+    "end": "2025-12-31T23:59:00.000",
+    "utcOffset": "330"
+  },
+  "smallDataset": {
+    "id": 1,
+    "type": "loaded",
+    "result": {
+      "count": 61,
+      "ready": true,
+      "extent": [
+        1735689600000,
+        1735693200000
+      ],
+      "invalidTimestamps": 0,
+      "nonNumericalOrMissing": 1,
+      "cadenceMs": 60000,
+      "storageBytes": 8561,
+      "qualitySummary": {
+        "0": 20,
+        "4": 1,
+        "null": 40
+      },
+      "distinctQualityValues": 3,
+      "qualitySummaryTruncated": false,
+      "qualityCategories": [
+        "0",
+        "4"
+      ],
+      "retrievalMs": 415,
+      "constructionMs": 10.300000000745058,
+      "loadMs": 11879.400000000373,
+      "wasmAllocatedBytes": 258146304
+    },
+    "roundTripMs": 11906.699999999255,
+    "at": 14069.299999999814
+  },
+  "loaded": {
+    "id": 5,
+    "type": "loaded",
+    "result": {
+      "count": 525600,
+      "ready": true,
+      "extent": [
+        1735689600000,
+        1767225540000
+      ],
+      "invalidTimestamps": 0,
+      "nonNumericalOrMissing": 588,
+      "cadenceMs": 60000,
+      "storageBytes": 74312858,
+      "qualitySummary": {
+        "0": 175004,
+        "4": 196,
+        "null": 350400
+      },
+      "distinctQualityValues": 3,
+      "qualitySummaryTruncated": false,
+      "qualityCategories": [
+        "0",
+        "4"
+      ],
+      "retrievalMs": 6416.9000000003725,
+      "constructionMs": 8153.099999994971,
+      "loadMs": 24568.39999999944,
+      "wasmAllocatedBytes": 410845184
+    },
+    "roundTripMs": 24584.5,
+    "at": 39334.5
+  },
+  "overview": {
+    "id": 6,
+    "type": "series",
+    "result": {
+      "executionMs": 56.799999999813735,
+      "points": 3079,
+      "exact": false,
+      "visibleCount": 525600,
+      "hasGap": true,
+      "min": 1.85011,
+      "max": 56.626940000000005,
+      "qualityPresent": 175200
+    },
+    "roundTripMs": 58.200000000186265,
+    "at": 39400.90000000037
+  },
+  "uiMetrics": {
+    "count": 525600,
+    "ready": true,
+    "extent": [
+      1735689600000,
+      1767225540000
+    ],
+    "invalidTimestamps": 0,
+    "nonNumericalOrMissing": 588,
+    "cadenceMs": 60000,
+    "storageBytes": 74312858,
+    "qualitySummary": {
+      "0": 175004,
+      "4": 196,
+      "null": 350400
+    },
+    "distinctQualityValues": 3,
+    "qualitySummaryTruncated": false,
+    "qualityCategories": [
+      "0",
+      "4"
+    ],
+    "retrievalMs": 6416.9000000003725,
+    "constructionMs": 8153.099999994971,
+    "loadMs": 24568.39999999944,
+    "wasmAllocatedBytes": 410845184,
+    "downsamplingMs": 97.59999999962747,
+    "zoomRoundTripMs": 99,
+    "tableExecutionMs": 4.2999999998137355,
+    "tableRoundTripMs": 5.2000000001862645,
+    "timeToFirstVisualizationMs": 24676.200000000186
+  },
+  "exactZoom": {
+    "id": 9001,
+    "type": "series",
+    "result": {
+      "executionMs": 8.099999999627471,
+      "points": 61,
+      "exact": true,
+      "visibleCount": 61,
+      "hasGap": true,
+      "min": 11.88938,
+      "max": 46.97755,
+      "qualityPresent": 21
+    },
+    "roundTripMs": 8.900000000372529,
+    "at": 40515.40000000037
+  },
+  "nextPage": {
+    "id": 9,
+    "type": "page",
+    "result": {
+      "executionMs": 4.2999999998137355,
+      "offset": 100,
+      "total": 525600,
+      "rows": 100,
+      "first": {
+        "id": "9007199254741093",
+        "phenomenonTime": "\"2025-01-01T01:40:00Z\"",
+        "result": "13.00192",
+        "resultQuality": "null"
+      }
+    },
+    "roundTripMs": 5,
+    "at": 41017.10000000056
+  },
+  "released": {
+    "id": 10,
+    "type": "released",
+    "result": {
+      "count": 0,
+      "ready": false,
+      "storageBytes": 0,
+      "wasmAllocatedBytes": 410845184,
+      "executionMs": 62.299999999813735
+    },
+    "roundTripMs": 62.700000000186265,
+    "at": 41801.40000000037
+  },
+  "memory": {
+    "before": {
+      "usedSize": 29236160,
+      "totalSize": 32350208,
+      "embedderHeapUsedSize": 3919536,
+      "backingStorageSize": 114590529
+    },
+    "after": {
+      "usedSize": 28159248,
+      "totalSize": 29728768,
+      "embedderHeapUsedSize": 3005312,
+      "backingStorageSize": 114589357
+    },
+    "performance": {
+      "metrics": []
+    },
+    "note": "CDP main renderer heap; excludes dedicated Worker/WASM and browser RSS"
+  },
+  "events": [
+    {
+      "id": 5,
+      "type": "loaded",
+      "result": {
+        "count": 525600,
+        "ready": true,
+        "extent": [
+          1735689600000,
+          1767225540000
+        ],
+        "invalidTimestamps": 0,
+        "nonNumericalOrMissing": 588,
+        "cadenceMs": 60000,
+        "storageBytes": 74312858,
+        "qualitySummary": {
+          "0": 175004,
+          "4": 196,
+          "null": 350400
+        },
+        "distinctQualityValues": 3,
+        "qualitySummaryTruncated": false,
+        "qualityCategories": [
+          "0",
+          "4"
+        ],
+        "retrievalMs": 6416.9000000003725,
+        "constructionMs": 8153.099999994971,
+        "loadMs": 24568.39999999944,
+        "wasmAllocatedBytes": 410845184
+      },
+      "roundTripMs": 24584.5,
+      "at": 39334.5
+    },
+    {
+      "id": 6,
+      "type": "series",
+      "result": {
+        "executionMs": 56.799999999813735,
+        "points": 3079,
+        "exact": false,
+        "visibleCount": 525600,
+        "hasGap": true,
+        "min": 1.85011,
+        "max": 56.626940000000005,
+        "qualityPresent": 175200
+      },
+      "roundTripMs": 58.200000000186265,
+      "at": 39400.90000000037
+    },
+    {
+      "id": 7,
+      "type": "page",
+      "result": {
+        "executionMs": 1.3999999994412065,
+        "offset": 0,
+        "total": 525600,
+        "rows": 100,
+        "first": {
+          "id": "9007199254740993",
+          "phenomenonTime": "\"2024-12-31T23:59:30+00:00/2025-01-01T00:00:00Z\"",
+          "result": "null",
+          "resultQuality": "4"
+        }
+      },
+      "roundTripMs": 82.40000000037253,
+      "at": 39425.200000000186
+    },
+    {
+      "id": 8,
+      "type": "series",
+      "result": {
+        "executionMs": 97.59999999962747,
+        "points": 3015,
+        "exact": false,
+        "visibleCount": 477817,
+        "hasGap": true,
+        "min": 1.85011,
+        "max": 56.626940000000005,
+        "qualityPresent": 159272
+      },
+      "roundTripMs": 98.8999999994412,
+      "at": 40206.799999999814
+    },
+    {
+      "id": 9001,
+      "type": "series",
+      "result": {
+        "executionMs": 8.099999999627471,
+        "points": 61,
+        "exact": true,
+        "visibleCount": 61,
+        "hasGap": true,
+        "min": 11.88938,
+        "max": 46.97755,
+        "qualityPresent": 21
+      },
+      "roundTripMs": 8.900000000372529,
+      "at": 40515.40000000037
+    },
+    {
+      "id": 9,
+      "type": "page",
+      "result": {
+        "executionMs": 4.2999999998137355,
+        "offset": 100,
+        "total": 525600,
+        "rows": 100,
+        "first": {
+          "id": "9007199254741093",
+          "phenomenonTime": "\"2025-01-01T01:40:00Z\"",
+          "result": "13.00192",
+          "resultQuality": "null"
+        }
+      },
+      "roundTripMs": 5,
+      "at": 41017.10000000056
+    },
+    {
+      "id": 10,
+      "type": "released",
+      "result": {
+        "count": 0,
+        "ready": false,
+        "storageBytes": 0,
+        "wasmAllocatedBytes": 410845184,
+        "executionMs": 62.299999999813735
+      },
+      "roundTripMs": 62.700000000186265,
+      "at": 41801.40000000037
+    }
+  ],
+  "errors": [],
+  "maxTimerDelayMs": 94.70000000018626,
+  "sent": {
+    "1": 2162.600000000559,
+    "2": 14158.900000000373,
+    "3": 14158.900000000373,
+    "4": 14222.600000000559,
+    "5": 14749.900000000373,
+    "6": 39342.700000000186,
+    "7": 39342.799999999814,
+    "8": 40107.90000000037,
+    "9": 41012.10000000056,
+    "10": 41738.700000000186,
+    "11": 42297.10000000056,
+    "9001": 40506.5
+  },
+  "progress": {
+    "stage": "Loading observations",
+    "count": 2880,
+    "retrievalMs": 36,
+    "constructionMs": 51.00000000093132,
+    "wasmAllocatedBytes": 237764608
+  },
+  "beforeReleaseHeap": 150711202,
+  "cancellation": "passed during paginated ingestion; session terminated and remained closed",
+  "screenshot": "/tmp/istsos-edit-qc-pilot.png"
+}

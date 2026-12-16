@@ -1,0 +1,41 @@
+--- upstream/saqc/funcs/tools.py
++++ headless/saqc/funcs/tools.py
+@@ -8,7 +8,6 @@
+ from __future__ import annotations
+ 
+ import pickle
+-import tkinter as tk
+ 
+ import matplotlib as mpl
+ import matplotlib.pyplot as plt
+@@ -20,7 +19,6 @@
+ from saqc.core import processing, register
+ from saqc.lib.docs import DOC_TEMPLATES
+ from saqc.lib.plotting import makeFig
+-from saqc.lib.selectionGUI import MplScroller, SelectionOverlay
+ from saqc.lib.tools import periodicMask
+ from saqc.lib.types import (
+     NewSaQCFields,
+@@ -79,6 +77,13 @@
+             * ``"overlay"``, spawns matplotlib based pop-up GUI. May be less conflicting, but does not support
+               scrolling or binding.
+         """
++        if mpl.get_backend().lower() == "agg" and not _TEST_MODE:
++            raise RuntimeError("flagByClick requires an interactive Matplotlib backend")
++        try:
++            import tkinter as tk
++            from saqc.lib.selectionGUI import MplScroller, SelectionOverlay
++        except ImportError as error:
++            raise RuntimeError("flagByClick requires Tkinter and a desktop GUI") from error
+         data, flags = self._data.copy(), self._flags.copy()
+ 
+         flag = kwargs.get("flag", BAD)
+@@ -473,6 +478,8 @@
+         * Check/modify the module parameter `saqc.lib.plotting.SCATTER_KWARGS` to see/modify global marker defaults
+         * Check/modify the module parameter `saqc.lib.plotting.PLOT_KWARGS` to see/modify global plot line defaults
+         """
++        if not path and ax is None and mpl.get_backend().lower() == "agg":
++            raise RuntimeError("Interactive plot unavailable with Agg; supply a path or axes")
+         data, flags = self._data.copy(), self._flags.copy()
+ 
+         level = kwargs.get("flag", UNFLAGGED)

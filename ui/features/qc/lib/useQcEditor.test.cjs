@@ -227,6 +227,19 @@ async function editorFixture(
   }
 }
 
+test('Edit & QC defaults to the corresponding UTC offset without changing the selected instants', async (context) => {
+  context.mock.method(Date.prototype, 'getTimezoneOffset', () => -345)
+  const fixture = await editorFixture(context)
+  const { start, end } = fixture.current
+  assert.equal(fixture.current.utcOffset, 345)
+
+  fixture.current.setUtcOffset(0)
+  await fixture.settle()
+  assert.equal(fixture.current.utcOffset, 0)
+  assert.equal(fixture.current.start, start)
+  assert.equal(fixture.current.end, end)
+})
+
 test('applying a correction reruns all supported checks using the new draft, including dependent context', async (context) => {
   const fixture = await editorFixture(context)
   fixture.current.setSlots([1])

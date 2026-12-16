@@ -1,0 +1,1227 @@
+{
+  "equivalent": true,
+  "rows": 525600,
+  "jobs": [
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": null,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 106.276,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6255,
+      "batchSecondsSum": 102.0951000000313,
+      "maxWorkerTimerDelayMs": 1575.5,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "historical",
+      "window": "30min",
+      "cycle": null,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 60.325600000001494,
+      "result": {
+        "rows": 525600,
+        "badDigest": "e952236e4189f1210017adf41d77289b4d288001f8b98a4bcd869e7953354f56",
+        "ranDigest": "28a024bfd3fcc43d7feaf48a458186e4a7ed54f82d9ffa5a319417ebd5171434",
+        "bad": 654,
+        "ran": 525600
+      },
+      "boundaries": {
+        "count": 194,
+        "positions": "47e16495951a7a0dff3d40cf37713b356321e76533d9fb7bb49aeebef3c488d3",
+        "badDigest": "4324cde2fe23663a821311ae802fdc4a8270da472e48386130e93ad3c6d59ca8",
+        "ranDigest": "a1201fd3a1a5a3225a9963f6fbcf93966180636ba65bcbb5bbf833a826eb59b8"
+      },
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 0.8796999999955296,
+      "batchSecondsSum": 54.2195,
+      "maxWorkerTimerDelayMs": 829.6999999955297,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "historical",
+      "window": "6h",
+      "cycle": null,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 301.050200000003,
+      "result": {
+        "rows": 525600,
+        "badDigest": "700ef4a15b00bc5683101d453238e8380b08f235228e7c346b6bff39d67180ab",
+        "ranDigest": "28a024bfd3fcc43d7feaf48a458186e4a7ed54f82d9ffa5a319417ebd5171434",
+        "bad": 953,
+        "ran": 525600
+      },
+      "boundaries": {
+        "count": 194,
+        "positions": "47e16495951a7a0dff3d40cf37713b356321e76533d9fb7bb49aeebef3c488d3",
+        "badDigest": "4324cde2fe23663a821311ae802fdc4a8270da472e48386130e93ad3c6d59ca8",
+        "ranDigest": "a1201fd3a1a5a3225a9963f6fbcf93966180636ba65bcbb5bbf833a826eb59b8"
+      },
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 4.825,
+      "batchSecondsSum": 295.1670999999717,
+      "maxWorkerTimerDelayMs": 4775,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": 1,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 105.4485,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6142999999970198,
+      "batchSecondsSum": 101.46319999998808,
+      "maxWorkerTimerDelayMs": 1564.2999999970198,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": 2,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 105.62769999999553,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6082999999970198,
+      "batchSecondsSum": 101.68389999997616,
+      "maxWorkerTimerDelayMs": 1558.2999999970198,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": 3,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 105.61720000000298,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6068000000044704,
+      "batchSecondsSum": 101.65069999995828,
+      "maxWorkerTimerDelayMs": 1556.8000000044703,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": 4,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 105.71510000000148,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6172000000029803,
+      "batchSecondsSum": 101.78420000001788,
+      "maxWorkerTimerDelayMs": 1567.2000000029802,
+      "maxWasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "variance",
+      "window": null,
+      "cycle": 5,
+      "rows": 525600,
+      "batches": 65,
+      "seconds": 105.66720000000298,
+      "result": {
+        "rows": 525600,
+        "flags": "4968c7bf84c4b73b4721c4f0ef47bd22880cf014118410ece5d43d9428973e13",
+        "bad": 1601,
+        "values": "8d565d08ca92163400c39542740f2f1e0d0ffd261c52ec93c403b82bf8db304d",
+        "missing": 725
+      },
+      "boundaries": null,
+      "nativeEquivalent": true,
+      "maxBatchSeconds": 1.6037999999970198,
+      "batchSecondsSum": 101.74850000002981,
+      "maxWorkerTimerDelayMs": 1553.7999999970198,
+      "maxWasmAllocatedBytes": 309460992
+    }
+  ],
+  "cancellation": [
+    {
+      "kind": "variance",
+      "lastProgress": {
+        "kind": "variance",
+        "window": null,
+        "cycle": null,
+        "processed": 16384,
+        "total": 525600,
+        "batch": 2,
+        "batchSize": 8192,
+        "nativeEquivalent": true
+      },
+      "latencyMs": 1410.1999999955297,
+      "partialResultsDiscarded": true,
+      "datasetRetained": true,
+      "wasmAllocatedBytes": 309460992
+    },
+    {
+      "kind": "historical",
+      "lastProgress": {
+        "kind": "historical",
+        "window": "30min",
+        "cycle": null,
+        "processed": 16384,
+        "total": 525600,
+        "batch": 2,
+        "batchSize": 8192,
+        "nativeEquivalent": true
+      },
+      "latencyMs": 479.8999999985099,
+      "partialResultsDiscarded": true,
+      "datasetRetained": true,
+      "wasmAllocatedBytes": 309460992
+    }
+  ],
+  "releasedMemoryTrends": {
+    "wasmAllocatedBytes": {
+      "releasedCycleValues": [
+        309460992,
+        309460992,
+        309460992,
+        309460992,
+        309460992
+      ],
+      "firstToLastBytes": 0,
+      "initialReleasedBytes": 309460992,
+      "initialToLastBytes": 0,
+      "leastSquaresBytesPerCycle": 0.0
+    },
+    "browserProcessRssSumBytes": {
+      "releasedCycleValues": [
+        1741701120,
+        1742729216,
+        1743634432,
+        1744183296,
+        1744691200
+      ],
+      "firstToLastBytes": 2990080,
+      "initialReleasedBytes": 1736253440,
+      "initialToLastBytes": 8437760,
+      "leastSquaresBytesPerCycle": 743424.0
+    },
+    "rendererRssSumBytes": {
+      "releasedCycleValues": [
+        1184481280,
+        1185505280,
+        1186410496,
+        1186955264,
+        1187467264
+      ],
+      "firstToLastBytes": 2985984,
+      "initialReleasedBytes": 1180143616,
+      "initialToLastBytes": 7323648,
+      "leastSquaresBytesPerCycle": 742195.2
+    },
+    "pageV8UsedBytes": {
+      "releasedCycleValues": [
+        548128,
+        548116,
+        548176,
+        548344,
+        548344
+      ],
+      "firstToLastBytes": 216,
+      "initialReleasedBytes": 547924,
+      "initialToLastBytes": 420,
+      "leastSquaresBytesPerCycle": 66.0
+    }
+  },
+  "memory": [
+    {
+      "cycle": 0,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 547924,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 595024,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282644480
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 963526656
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133885952
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 88764416
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56041472
+        }
+      ],
+      "browserProcessRssSumBytes": 1736253440,
+      "rendererRssSumBytes": 1180143616
+    },
+    {
+      "cycle": 1,
+      "phase": "loaded",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548128,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 607448,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282644480
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 964812800
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133885952
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56041472
+        }
+      ],
+      "browserProcessRssSumBytes": 1738641408,
+      "rendererRssSumBytes": 1181429760
+    },
+    {
+      "cycle": 1,
+      "phase": "qc",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 4204800,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548116,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 651944,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 967905280
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89808896
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56041472
+        }
+      ],
+      "browserProcessRssSumBytes": 1741733888,
+      "rendererRssSumBytes": 1184571392
+    },
+    {
+      "cycle": 1,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548128,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 672024,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 967815168
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56041472
+        }
+      ],
+      "browserProcessRssSumBytes": 1741701120,
+      "rendererRssSumBytes": 1184481280
+    },
+    {
+      "cycle": 2,
+      "phase": "loaded",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548116,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 659096,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 967958528
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56041472
+        }
+      ],
+      "browserProcessRssSumBytes": 1741844480,
+      "rendererRssSumBytes": 1184624640
+    },
+    {
+      "cycle": 2,
+      "phase": "qc",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 4204800,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548128,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 662760,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 969076736
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1742966784,
+      "rendererRssSumBytes": 1185742848
+    },
+    {
+      "cycle": 2,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548116,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 655440,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 968839168
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1742729216,
+      "rendererRssSumBytes": 1185505280
+    },
+    {
+      "cycle": 3,
+      "phase": "loaded",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548128,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 642040,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 968871936
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1742761984,
+      "rendererRssSumBytes": 1185538048
+    },
+    {
+      "cycle": 3,
+      "phase": "qc",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 4204800,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548128,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 644680,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 969736192
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1743626240,
+      "rendererRssSumBytes": 1186402304
+    },
+    {
+      "cycle": 3,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548176,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 637360,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 969744384
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1743634432,
+      "rendererRssSumBytes": 1186410496
+    },
+    {
+      "cycle": 4,
+      "phase": "loaded",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548192,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 623960,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 969658368
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1743548416,
+      "rendererRssSumBytes": 1186324480
+    },
+    {
+      "cycle": 4,
+      "phase": "qc",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 4204800,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548332,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 618408,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282656768
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 970080256
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1743974400,
+      "rendererRssSumBytes": 1186746368
+    },
+    {
+      "cycle": 4,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548344,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 611096,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282656768
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 970289152
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1744183296,
+      "rendererRssSumBytes": 1186955264
+    },
+    {
+      "cycle": 5,
+      "phase": "loaded",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548344,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 597680,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282656768
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 970399744
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1744293888,
+      "rendererRssSumBytes": 1187065856
+    },
+    {
+      "cycle": 5,
+      "phase": "qc",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 8409600,
+      "theoreticalIndexAndValueBytes": 8409600,
+      "retainedQcArrayBytes": 4204800,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548344,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 638512,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 970825728
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1744715776,
+      "rendererRssSumBytes": 1187491840
+    },
+    {
+      "cycle": 5,
+      "phase": "released",
+      "wasmAllocatedBytes": 309460992,
+      "dataframeAccountedBytes": 0,
+      "theoreticalIndexAndValueBytes": 0,
+      "retainedQcArrayBytes": 0,
+      "pageV8GcForced": true,
+      "workerV8GcForced": false,
+      "pageJsHeap": {
+        "usedSize": 548344,
+        "totalSize": 1835008,
+        "embedderHeapUsedSize": 661736,
+        "backingStorageSize": 3501
+      },
+      "workerJsHeap": null,
+      "workerHeapLimit": "Child Runtime.getHeapUsage did not respond in this Chrome environment",
+      "processes": [
+        {
+          "pid": 266873,
+          "type": "browser",
+          "rssBytes": 282652672
+        },
+        {
+          "pid": 267171,
+          "type": "renderer",
+          "rssBytes": 82731008
+        },
+        {
+          "pid": 266988,
+          "type": "renderer",
+          "rssBytes": 970801152
+        },
+        {
+          "pid": 266976,
+          "type": "renderer",
+          "rssBytes": 133935104
+        },
+        {
+          "pid": 266921,
+          "type": "GPU",
+          "rssBytes": 89866240
+        },
+        {
+          "pid": 266941,
+          "type": "network.mojom.NetworkService",
+          "rssBytes": 128659456
+        },
+        {
+          "pid": 266964,
+          "type": "storage.mojom.StorageService",
+          "rssBytes": 56045568
+        }
+      ],
+      "browserProcessRssSumBytes": 1744691200,
+      "rendererRssSumBytes": 1187467264
+    }
+  ],
+  "metrics": {
+    "mainThreadMaxTimerDelayMs": 24.5,
+    "maxPingRoundTripMs": 71211.60000000149,
+    "pongs": 5415
+  },
+  "nativeVersions": {
+    "python": "3.12.16 (main, Oct 28 2026, 02:01:20) [GCC 14.2.0]",
+    "saqc": "2.7.0.post3",
+    "fastdtw": "0.3.4",
+    "numpy": "2.5.4",
+    "pandas": "2.3.3",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "pyarrow": "26.0.1",
+    "pydantic": "2.14.2",
+    "Click": "8.5.0",
+    "docstring_parser": "0.18.0",
+    "fancy-collections": "0.3.0",
+    "outlier-utils": "0.0.5",
+    "typing_extensions": "4.16.0"
+  },
+  "browserVersions": {
+    "python": "3.13.2 (main, Jan 28 2026, 03:36:02) [Clang 21.0.0git (https:/github.com/llvm/llvm-project 2f05451198e2f222ec66cec489",
+    "saqc": "2.7.0.post3+pyodide1",
+    "fastdtw": "0.3.4+python1",
+    "numpy": "2.2.5",
+    "pandas": "2.3.3",
+    "scipy": "1.14.1",
+    "matplotlib": "3.8.4",
+    "scikit-learn": "1.7.0",
+    "pyarrow": "22.0.0",
+    "pydantic": "2.12.5",
+    "Click": "8.3.1",
+    "docstring_parser": "0.18.0",
+    "fancy-collections": "0.3.0",
+    "outlier-utils": "0.0.5",
+    "typing_extensions": "4.15.0"
+  }
+}
