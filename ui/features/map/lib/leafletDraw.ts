@@ -16,6 +16,7 @@ import dayjs from 'dayjs'
 import duration from 'dayjs/plugin/duration'
 import utc from 'dayjs/plugin/utc'
 
+import { WGS84, resolveSourceProj } from './crs'
 import {
   type SelectableMapLayer,
   createClusterGroup,
@@ -23,46 +24,12 @@ import {
   setMarkerSelected,
   showClusterHullPreview,
 } from './leafletCluster'
-import { phenomenonTimeTimestamp } from '../../../lib/phenomenonTime'
 import { getThingKey } from './leafletMapHelpers'
+
+import { phenomenonTimeTimestamp } from '../../../lib/phenomenonTime'
 
 dayjs.extend(duration)
 dayjs.extend(utc)
-
-const EPSG_2056 =
-  '+proj=somerc +lat_0=46.95240555555556 +lon_0=7.439583333333333 +k_0=1 +x_0=2600000 +y_0=1200000 +ellps=bessel +units=m +no_defs'
-const WGS84 = '+proj=longlat +datum=WGS84 +no_defs'
-
-// proj4 source definitions for the non-WGS84 CRS we can reproject from.
-// EPSG:4326 (WGS84) and EPSG:3857 (Web Mercator) are built into proj4, so an
-// EPSG code not listed here is still passed straight to proj4 as a fallback.
-const PROJ_DEFS: Record<string, string> = {
-  'EPSG:2056': EPSG_2056,
-}
-
-// Extracts a normalized "EPSG:<code>" string from a GeoJSON named CRS, handling
-// both "EPSG:2056" and "urn:ogc:def:crs:EPSG::2056" forms. Returns null when no
-// usable name is present.
-function normalizeCrsName(raw: unknown): string | null {
-  if (typeof raw !== 'string') return null
-  const trimmed = raw.trim()
-  if (!trimmed) return null
-  // CRS84 / "WGS 84" aliases are equivalent to EPSG:4326.
-  if (/CRS84|WGS\s*84/i.test(trimmed)) return 'EPSG:4326'
-  const match =
-    trimmed.match(/EPSG[^0-9]*(\d{3,6})/i) ?? trimmed.match(/(\d{3,6})\s*$/)
-  return match ? `EPSG:${match[1]}` : null
-}
-
-// Resolves the proj4 source for a geometry, or null when its coordinates are
-// already WGS84 lon/lat (no crs, or a crs that resolves to EPSG:4326).
-function resolveSourceProj(geom: {
-  crs?: { properties?: { name?: string } }
-}): string | null {
-  const name = normalizeCrsName(geom?.crs?.properties?.name)
-  if (!name || name === 'EPSG:4326') return null
-  return PROJ_DEFS[name] ?? name
-}
 
 export const SOURCE_COLOR_PALETTE = [
   '#2563eb',
@@ -205,8 +172,7 @@ function resolveTooltipLabels(labels?: TooltipLabels): Required<TooltipLabels> {
     delayedReadings: labels?.delayedReadings ?? 'Some readings are delayed',
     stations: labels?.stations ?? 'Stations',
     noReading: labels?.noReading ?? 'No reading available',
-    moreReadings:
-      labels?.moreReadings ?? ((count) => `+${count} more`),
+    moreReadings: labels?.moreReadings ?? ((count) => `+${count} more`),
   }
 }
 
@@ -654,7 +620,7 @@ export function drawNetworkLayers(args: {
     (!!observedPropertyFilter && observedPropertyFilter.size > 0)
   try {
     observedCluster?.clearLayers?.()
-  } catch { }
+  } catch {}
 
   const sourceKeys = new Set<string>()
   for (const thing of things) sourceKeys.add(thingSourceKey(thing))
@@ -709,7 +675,7 @@ export function drawNetworkLayers(args: {
             const l = L.polyline(latlngs)
             const c = l.getBounds().getCenter()
             centerLL = [c.lat, c.lng]
-          } catch { }
+          } catch {}
         }
       } else if (geom.type === 'Polygon') {
         const rings = (geom.coordinates ?? [])
@@ -723,7 +689,7 @@ export function drawNetworkLayers(args: {
             const p = L.polygon(rings)
             const c = p.getBounds().getCenter()
             centerLL = [c.lat, c.lng]
-          } catch { }
+          } catch {}
         }
       }
 
@@ -785,7 +751,7 @@ export function drawNetworkLayers(args: {
         value:
           single?.text && observedPropertyFilter?.size === 1
             ? { text: single.text, description: labelDescription }
-          : undefined,
+            : undefined,
       })
       const marker = L.marker(centerLL, {
         icon,
@@ -796,7 +762,11 @@ export function drawNetworkLayers(args: {
         .map(({ ds, text }) => {
           const name = escapeHtml(
             String(
-              ds.name ?? ds.ObservedProperty?.name ?? ds['@iot.id'] ?? ds.id ?? ''
+              ds.name ??
+                ds.ObservedProperty?.name ??
+                ds['@iot.id'] ??
+                ds.id ??
+                ''
             )
           )
           const delayed = datastreamFreshness(ds, referenceMs) === 'stale'
@@ -831,11 +801,11 @@ export function drawNetworkLayers(args: {
           thing,
           clickedValue && single
             ? {
-              observedPropertyName: single.ds.ObservedProperty?.name?.trim(),
-              datastreamId: String(
-                single.ds['@iot.id'] ?? single.ds.id ?? ''
-              ).trim(),
-            }
+                observedPropertyName: single.ds.ObservedProperty?.name?.trim(),
+                datastreamId: String(
+                  single.ds['@iot.id'] ?? single.ds.id ?? ''
+                ).trim(),
+              }
             : undefined
         )
       })

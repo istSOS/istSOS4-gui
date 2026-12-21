@@ -56,11 +56,16 @@ export function fitThingsOnMap(
 export type MapFocusGroup = {
   eachLayer?: (callback: (layer: FocusLayer) => void) => void
   zoomToShowLayer?: (layer: FocusLayer, callback: () => void) => void
+  /** MarkerClusterGroup fires this once it has re-clustered after a zoom. */
+  once?: (event: 'animationend', handler: () => void) => void
+  /** MarkerClusterGroup's own (private) flag: > 0 while it re-clusters. */
+  _inZoomAnimation?: number
 }
 type FocusMap = {
   getZoom: () => number
   getMaxZoom: () => number
   stop: () => void
+  once?: (event: 'moveend', handler: () => void) => void
   setView: (
     center: [number, number],
     zoom: number,
@@ -91,10 +96,24 @@ export function focusThingOnMap(
       Number.isFinite(position.lat) &&
       Number.isFinite(position.lng)
     ) {
+      const layer = target
+      // Reveal a point even when its station shares a cluster or location,
+      // once the cluster has settled. After a zoom markercluster re-clusters
+      // in its own animation, which ends after the map's moveend; until then
+      // the marker keeps its old icon, so an earlier reveal saw it as visible,
+      // did nothing, and the marker then vanished into a cluster.
+      // Not every zoom animates: a jump past the old view re-clusters at once
+      // and never fires animationend, so check the flag at moveend instead.
+      const reveal = () => group.zoomToShowLayer?.(layer, () => {})
+      const revealWhenSettled = () => {
+        if (group._inZoomAnimation && group.once)
+          group.once('animationend', reveal)
+        else reveal()
+      }
       map.stop()
+      if (map.once) map.once('moveend', revealWhenSettled)
       map.setView([position.lat, position.lng], zoom, { animate: true })
-      // Reveal a point even when its station shares a cluster or location.
-      group.zoomToShowLayer?.(target, () => {})
+      if (!map.once) reveal()
       return true
     }
     const bounds = target.getBounds?.()

@@ -13,11 +13,10 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import { parseLonLatString } from '@/features/forms/components/wizard/coordinates'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
 import { forwardRef, useImperativeHandle } from 'react'
-
-import { parseLonLatString } from '@/features/forms/components/wizard/coordinates'
 
 export type MapRef = {
   setCenter: (coords: { lat: number; lng: number }) => void
@@ -36,6 +35,7 @@ const MapComponent = forwardRef<
     getZoom: () => number
     on: (event: string, handler: () => void) => void
     invalidateSize: () => void
+    remove: () => void
   }
 
   const mapRef = useRef<HTMLDivElement | null>(null)
@@ -72,16 +72,28 @@ const MapComponent = forwardRef<
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(mapInstanceRef.current)
 
-      mapInstanceRef.current.on('moveend', () => {
+      // Only the viewer's own moves: a setView from the typed coordinates
+      // must not write a reformatted value back into the field.
+      mapInstanceRef.current.on('dragend zoomend', () => {
         const center = mapInstanceRef.current.getCenter()
         onCenterChangeRef.current?.({ lat: center.lat, lng: center.lng })
       })
-
-      setTimeout(() => {
-        mapInstanceRef.current.invalidateSize()
-      }, 200)
     }
+    // The modal animates and resizes: refit the tiles whenever the box changes.
+    const observer = new ResizeObserver(() =>
+      mapInstanceRef.current?.invalidateSize()
+    )
+    observer.observe(mapElement)
+    return () => observer.disconnect()
   }, [initialLat, initialLng])
+
+  useEffect(
+    () => () => {
+      mapInstanceRef.current?.remove()
+      mapInstanceRef.current = null
+    },
+    []
+  )
 
   useEffect(() => {
     if (!mapInstanceRef.current) return
@@ -111,7 +123,7 @@ const MapComponent = forwardRef<
 
   return (
     <div style={{ position: 'relative', width: '100%', height: 200 }}>
-      <div id="map" style={{ width: '100%', height: '100%' }} ref={mapRef} />
+      <div style={{ width: '100%', height: '100%' }} ref={mapRef} />
 
       <div
         style={{

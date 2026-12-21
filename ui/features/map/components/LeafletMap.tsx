@@ -136,6 +136,7 @@ export default function LeafletMap({
     zoomOut: () => void
     invalidateSize: () => void
     on: (event: string, handler: (...args: unknown[]) => void) => void
+    once: (event: 'moveend', handler: () => void) => void
     off: () => void
     stop: () => void
     remove: () => void
@@ -813,7 +814,9 @@ export default function LeafletMap({
               filterSelection[facet].keys.length === 0
             }
             sourceColors={resolvedSourceColorByKey}
-            activeKey={entityFocus?.facet === facet ? entityFocus.key : undefined}
+            activeKey={
+              entityFocus?.facet === facet ? entityFocus.key : undefined
+            }
             onItemSelect={(key) => onFilterItemSelect(facet, key)}
             onToggle={(key, selected) => toggleFilter(facet, key, selected)}
             onToggleAll={(selected) => toggleAllFilter(facet, selected)}

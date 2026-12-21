@@ -1016,6 +1016,35 @@ test('row map focus uses the source-qualified rendered station and reveals its c
   assert.deepEqual(calls, [])
   focusThingOnMap({ ...map, getZoom: () => 18 }, [group], 'B::1')
   assert.equal(calls[1][1], 18, 'Selecting a row preserves a closer zoom')
+  // After the move, a re-clustering cluster is awaited: until it ends the
+  // marker still looks visible and the reveal would do nothing.
+  calls.length = 0
+  const waits = []
+  const realMap = {
+    ...map,
+    once: (event, handler) => waits.push(['map', event, handler]),
+  }
+  const cluster = {
+    ...group,
+    _inZoomAnimation: 1,
+    once: (event, handler) => waits.push(['cluster', event, handler]),
+  }
+  focusThingOnMap(realMap, [cluster], 'B::1')
+  assert.deepEqual(calls, ['stop', [[46.1, 8.9], 15, { animate: true }]])
+  waits.shift()[2]()
+  assert.deepEqual(
+    waits.map(([target, event]) => [target, event]),
+    [['cluster', 'animationend']]
+  )
+  assert.notEqual(calls.at(-1), 'reveal')
+  waits.shift()[2]()
+  assert.equal(calls.at(-1), 'reveal')
+  // A jump with no re-cluster animation reveals right at moveend.
+  calls.length = 0
+  focusThingOnMap(realMap, [{ ...cluster, _inZoomAnimation: 0 }], 'B::1')
+  waits.shift()[2]()
+  assert.equal(calls.at(-1), 'reveal')
+  assert.equal(waits.length, 0)
 })
 
 test('row map focus respects basemap limits and fits rendered line/polygon bounds', () => {
