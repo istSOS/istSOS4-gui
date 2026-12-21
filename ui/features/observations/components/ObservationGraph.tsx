@@ -16,6 +16,7 @@
 import { Datastream, Observation } from '@/types/domain'
 import * as echarts from 'echarts'
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -72,12 +73,85 @@ import {
 import {
   EMPTY_APPEARANCES,
   type SeriesAppearances,
+  resolveAppearance,
 } from '../lib/seriesAppearance'
 import { calendarTicks, initialTimeRange } from '../lib/timeAxisTicks'
 
 const EMPTY_OBSERVATIONS: Observation[] = []
 const EMPTY_SERIES: SeriesSource[] = []
+// Segmented control: one choice among a few options, all visible.
+const segmentGroup = 'inline-flex gap-0.5 rounded-lg bg-default-100 p-0.5'
+const segment =
+  'rounded-md px-2.5 py-1 text-xs font-medium text-default-600 hover:text-foreground aria-pressed:bg-content1 aria-pressed:text-primary aria-pressed:shadow-sm'
 const EMPTY_IDS: string[] = []
+
+export type ObservationView = 'chart' | 'table' | 'both'
+
+const VIEW_ICONS: Record<ObservationView, ReactNode> = {
+  chart: <path d="M3 17l5-6 4 3 6-8 3 3" />,
+  table: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 10h18M3 15h18M10 4v16" />
+    </>
+  ),
+  both: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 13h18M6 10l3-3 3 2 4-3M3 16.5h18" />
+    </>
+  ),
+}
+
+/** Chart / table / both, as icons: the label is in the tooltip. */
+export function ObservationViewSwitch({
+  value,
+  onChange,
+}: {
+  value: ObservationView
+  onChange: (view: ObservationView) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <div
+      className={segmentGroup}
+      role="group"
+      aria-label={t('observations.view.label')}
+    >
+      {(['chart', 'table', 'both'] as const).map((item) => (
+        // Card-style hint instead of the browser's title tooltip.
+        <span key={item} className="group relative flex">
+          <button
+            type="button"
+            aria-pressed={value === item}
+            aria-label={t(`observations.view.${item}`)}
+            className={`${segment} flex items-center px-2`}
+            onClick={() => onChange(item)}
+          >
+            <svg
+              aria-hidden
+              viewBox="0 0 24 24"
+              className="h-4 w-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              {VIEW_ICONS[item]}
+            </svg>
+          </button>
+          <span
+            aria-hidden
+            className="pointer-events-none absolute left-1/2 top-full z-50 mt-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-default-200 bg-content1 px-2 py-1 text-[11px] text-default-700 shadow-[0_6px_20px_rgba(15,23,42,0.10)] group-hover:block"
+          >
+            {t(`observations.view.${item}`)}
+          </span>
+        </span>
+      ))}
+    </div>
+  )
+}
 const EMPTY_MARKERS: SnapshotMarker[] = []
 const EMPTY_REGIONS: ChangeRegion[] = []
 
@@ -120,6 +194,15 @@ type ObservationGraphProps = {
   /** ISO-8601 snapshot a single As-Of chart was read at; null for live data.
    *  Compare mode reads each series' own snapshot instead. */
   asOfDate?: string | null
+  /** Shown left of the view switch, before the per-statistic legend. */
+  legend?: ReactNode
+  /** Controlled view; its switch is then the parent's to render. */
+  view?: ObservationView
+  /** Style menu of one series chip in the per-statistic legend. */
+  legendMenu?: (
+    entry: { id: string; styleKey?: string; name: string },
+    color: string
+  ) => ReactNode
 }
 
 export default function ObservationGraph({
@@ -138,6 +221,9 @@ export default function ObservationGraph({
   height = '100%',
   onDataRangeChange,
   snapshotMarkers = EMPTY_MARKERS,
+  legend,
+  view: viewProp,
+  legendMenu,
   windowStart = null,
   windowEnd = null,
   alignedAxis = false,
@@ -204,14 +290,31 @@ export default function ObservationGraph({
   const [selection, setSelection] = useState<{
     keys: string[]
     origin: 'graph' | 'table'
+    /** Table whose row was clicked: the other tables follow it. */
+    from?: string
   }>({ keys: [], origin: 'graph' })
   const selectionRef = useRef(selection.keys)
+  // Per table: scroll to the first row matching (see ObservationTable syncRef).
+  const scrollSync = useRef(
+    new Map<string, (match: (row: ObservationDataRow) => boolean) => void>()
+  )
   useEffect(() => {
     selectionRef.current = selection.keys
   }, [selection])
-  const [showTable, setShowTable] = useState(true)
-  const [page, setPage] = useState(0)
-  const [tableFilter, setTableFilter] = useState<'all' | 'A' | 'B'>('all')
+  const [ownView, setOwnView] = useState<ObservationView>('both')
+  const view = viewProp ?? ownView
+  // Table page per series id: each series has its own table.
+  const [pages, setPages] = useState<Record<string, number>>({})
+  // Table and both views: the tables fill the height they are given.
+  const tablesRef = useRef<HTMLDivElement | null>(null)
+  const [tablesHeight, setTablesHeight] = useState<number | null>(null)
+  useEffect(() => {
+    const el = tablesRef.current
+    if (view === 'chart' || !el) return
+    const ro = new ResizeObserver(() => setTablesHeight(el.clientHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [view])
   const [qualityFilter, setQualityFilter] = useState<
     'all' | 'pending' | 'failed'
   >('all')
@@ -309,12 +412,11 @@ export default function ObservationGraph({
       )
       const shown = plotted.length ? plotted : [primarySeries]
       const lettered = shown.length > 1
-      sources = shown.map((entry, index) => ({
+      sources = shown.map((entry) => ({
         entry,
-        tag: lettered ? String.fromCharCode(65 + index) : undefined,
-        label: lettered
-          ? entry?.observedProperty || entry?.name || undefined
-          : undefined,
+        // The series name, in its colour, pairs strip and line.
+        tag: lettered ? entry?.name : undefined,
+        label: lettered ? entry?.name : undefined,
         asOf: asOfDate,
       }))
     }
@@ -337,7 +439,9 @@ export default function ObservationGraph({
         ),
       })
       // Legend only names the snapshot(s); on live data the strips speak for themselves.
-      if (isCompare || asOf) legend.push({ tag, label, tally, asOf })
+      // Legend only names the snapshot(s); on live data the strips speak for themselves.
+      if (isCompare || asOf)
+        legend.push({ id: entry.id, tag, label, tally, asOf })
     }
 
     return {
@@ -466,19 +570,26 @@ export default function ObservationGraph({
     setSelectionRows(tableRows)
     setSelection({ keys: [], origin: 'graph' })
     setSelectedX(null)
-    setPage(0)
-    setTableFilter('all')
+    setPages({})
     setQualityFilter('all')
   }
 
   const focusRows = useCallback(
-    (keys: string[], origin: 'graph' | 'table') => {
-      setSelection({ keys, origin })
-      if (origin === 'graph' && keys.length) {
-        setTableFilter('all')
-        setQualityFilter('all')
-        const index = tableRows.findIndex((row) => row.key === keys[0])
-        if (index >= 0) setPage(Math.floor(index / PAGE_SIZE))
+    (keys: string[], origin: 'graph' | 'table', from?: string) => {
+      setSelection({ keys, origin, from })
+      if ((origin === 'graph' || from) && keys.length) {
+        if (origin === 'graph') setQualityFilter('all')
+        // Every table turns to the page of its own selected reading.
+        const next: Record<string, number> = {}
+        for (const key of keys) {
+          const id = tableRows.find((row) => row.key === key)?.entry.id
+          if (!id || id === from || id in next) continue
+          const index = tableRows
+            .filter((row) => row.entry.id === id)
+            .findIndex((row) => row.key === key)
+          if (index >= 0) next[id] = Math.floor(index / PAGE_SIZE)
+        }
+        setPages((pages) => ({ ...pages, ...next }))
       }
     },
     [tableRows]
@@ -489,7 +600,8 @@ export default function ObservationGraph({
     (
       axisValue: number,
       keys?: string[],
-      origin: 'graph' | 'table' = 'graph'
+      origin: 'graph' | 'table' = 'graph',
+      from?: string
     ) => {
       const visible = activeDatastreamIds.length
         ? seriesEntries.filter((entry) =>
@@ -542,7 +654,7 @@ export default function ObservationGraph({
       }
       if (!matchedKeys.length) return
       setSelectedX(anchorX)
-      focusRows(keys ?? matchedKeys, origin)
+      focusRows(keys ?? matchedKeys, origin, from)
     },
     [seriesEntries, activeDatastreamIds, alignedAxis, focusRows]
   )
@@ -958,22 +1070,36 @@ export default function ObservationGraph({
     alignedAxis,
   ])
 
-  const { primarySeries, secondarySeries } = resolvePrimaryAndSecondarySeries(
+  // One table per plotted series, side by side.
+  const tables = [...new Set(tableRows.map((row) => row.entry.id))].map(
+    (id) => ({
+      entry: tableRows.find((row) => row.entry.id === id)!.entry,
+      rows: (loading || error ? [] : qualityRows[qualityFilter]).filter(
+        (row) => row.entry.id === id
+      ),
+    })
+  )
+  const seriesColors = resolveSeriesColors(
     seriesEntries,
-    activeDatastreamIds
+    activeDatastreamIds,
+    primaryColor,
+    isCompare,
+    seriesStyles
   )
-  const filteredRows = qualityRows[qualityFilter].filter(
-    (row) =>
-      !secondarySeries ||
-      tableFilter === 'all' ||
-      row.entry.id ===
-        (tableFilter === 'A' ? primarySeries?.id : secondarySeries.id)
+  const plottedEntries = seriesEntries.filter((entry) =>
+    activeDatastreamIds.includes(entry.id)
   )
+  const legendEntries = plottedEntries.length
+    ? plottedEntries
+    : seriesEntries.slice(0, 1)
+  const showChart = view !== 'table'
+  const showTables = view !== 'chart'
 
   const selectFromTable = (keys: string[]) => {
     if (keys.length === 1) {
       const item = tableRows.find((row) => row.key === keys[0])
-      if (item) selectReadingsAt(item.x, keys, 'table')
+      // The same instant in every table, like a click on the chart.
+      if (item) selectReadingsAt(item.x, undefined, 'table', item.entry.id)
     } else {
       focusRows(keys, 'table')
       setSelectedX(null)
@@ -1006,96 +1132,192 @@ export default function ObservationGraph({
           />,
           tooltipRoot
         )}
-      <div className="flex min-h-[260px] flex-1">
+      {/* Legend on the left, view switch on the right: always visible. */}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+        {legend}
+        <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-default-700">
+          {/* With a stream legend, only several statistics need a key. */}
+          {(legend && !allSeries.some((source) => source.func)
+            ? []
+            : // Raw lines are keyed by their stream chip.
+              legendEntries.filter((entry) => !entry.id.endsWith('~raw'))
+          ).map((entry) => {
+            const style = resolveAppearance(
+              seriesStyles[entry.styleKey ?? entry.id],
+              seriesColors.get(entry.id) ?? primaryColor,
+              isCompare && entry.id === legendEntries[1]?.id
+            )
+            return (
+              <li
+                key={entry.id}
+                className={`flex items-center gap-1 rounded-full border border-default-200 bg-content1 py-1 pl-2 text-[11px] leading-none ${legendMenu ? 'pr-0.5' : 'pr-2'}`}
+              >
+                {style.type === 'bar' ? (
+                  <span
+                    aria-hidden
+                    className="h-2 w-2 rounded-sm"
+                    style={{ background: style.color }}
+                  />
+                ) : (
+                  <span
+                    aria-hidden
+                    className="w-3.5 border-t-2"
+                    style={{
+                      borderColor: style.color,
+                      borderTopStyle:
+                        style.line === 'none' ? 'dotted' : style.line,
+                    }}
+                  />
+                )}
+                {entry.name}
+                {entry.unit && (
+                  <span className="text-default-400">({entry.unit})</span>
+                )}
+                {legendMenu?.(entry, style.color)}
+              </li>
+            )
+          })}
+        </ul>
+        {!viewProp && (
+          <ObservationViewSwitch value={ownView} onChange={setOwnView} />
+        )}
+      </div>
+      {/* Kept mounted while hidden, so zoom and selection survive a view change. */}
+      <div
+        className={
+          !showChart
+            ? 'hidden'
+            : showTables
+              ? // Both: the chart keeps about 60% of the height.
+                'flex min-h-[300px] flex-[3_1_0%]'
+              : 'flex min-h-[260px] flex-1'
+        }
+      >
         <div className="flex min-w-0 flex-1 flex-col">
           <div ref={containerRef} className="min-h-0 flex-1" />
-          {!loading && !error && <QualityLegend lanes={qualityLegendLanes} />}
+          {!loading && !error && (
+            <QualityLegend
+              lanes={qualityLegendLanes.map((lane) => ({
+                ...lane,
+                color: isCompare ? undefined : seriesColors.get(lane.id ?? ''),
+              }))}
+            />
+          )}
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap gap-2">
-        {(['all', 'pending', 'failed'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={qualityFilter === value}
-            onClick={() => {
-              setQualityFilter(value)
-              setPage(0)
-              setShowTable(true)
-              focusRows(
-                qualityRows[value].map((row) => row.key),
-                'table'
-              )
-              setSelectedX(null)
-            }}
-            className={`rounded-full border px-3 py-1 text-xs ${qualityFilter === value ? 'border-primary bg-primary-50 text-primary' : 'border-default-200 text-default-600'}`}
-          >
-            {t(`qc.workflow.filters.${value}`)} · {qualityRows[value].length}
-          </button>
-        ))}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 text-sm">
-        <button
-          type="button"
-          className="text-primary"
-          aria-expanded={showTable}
-          onClick={() => setShowTable(!showTable)}
-        >
-          {t(showTable ? 'qc.workflow.hide_table' : 'qc.workflow.show_table')}
-        </button>
-        {secondarySeries && (
+      <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-default-200 pt-1.5 text-xs">
+        {showTables && (
           <div
-            className="flex items-center gap-1"
             role="group"
-            aria-label={t('observations.table_streams')}
+            aria-label={t('qc.quality')}
+            className="flex flex-wrap items-center gap-2"
           >
-            {(['all', 'A', 'B'] as const).map((filter) => (
+            {(['all', 'pending', 'failed'] as const).map((value) => (
               <button
-                key={filter}
+                key={value}
                 type="button"
-                aria-pressed={tableFilter === filter}
-                className="rounded border border-default-200 px-2 py-1 text-xs aria-pressed:bg-primary aria-pressed:text-white"
-                title={
-                  filter === 'A'
-                    ? primarySeries?.name
-                    : filter === 'B'
-                      ? secondarySeries.name
-                      : undefined
-                }
+                aria-pressed={qualityFilter === value}
+                className="flex h-6 items-center gap-1.5 rounded-full border border-default-200 bg-content1 px-2.5 text-xs text-default-600 transition-colors hover:border-default-400 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-primary"
                 onClick={() => {
-                  setTableFilter(filter)
-                  setPage(0)
+                  setQualityFilter(value)
+                  setPages({})
+                  focusRows(
+                    qualityRows[value].map((row) => row.key),
+                    'table'
+                  )
+                  setSelectedX(null)
                 }}
               >
-                {filter === 'all' ? t('observations.both') : filter}
+                {t(`qc.workflow.filters.${value}`)}
+                <span className="rounded-full bg-default-100 px-1.5 text-[10px] tabular-nums text-default-600">
+                  {qualityRows[value].length}
+                </span>
               </button>
             ))}
           </div>
         )}
-        <div className="flex items-center gap-3">
-          <span>
+        <div className="ml-auto flex h-6 items-center gap-3">
+          <span className="text-default-600">
             {selection.keys.length} {t('qc.selected')}
           </span>
           <button
             type="button"
-            className="text-primary"
+            className="text-primary disabled:opacity-40"
+            disabled={!selection.keys.length}
             onClick={clearSelection}
           >
             {t('qc.clear_selection')}
           </button>
         </div>
       </div>
-      {showTable && (
-        <div className="shrink-0">
-          <ObservationDataTable
-            utcOffset={utcOffset}
-            rows={loading || error ? [] : filteredRows}
-            selected={selection.keys}
-            onSelect={selectFromTable}
-            page={page}
-            onPage={setPage}
-            focusKey={selection.origin === 'graph' ? selection.keys[0] : null}
-          />
+      {showTables && (
+        <div
+          ref={tablesRef}
+          className={`grid gap-3 ${view === 'table' ? 'min-h-0 flex-1' : 'min-h-[220px] flex-[2_1_0%]'}`}
+          style={{
+            gridTemplateColumns: `repeat(${Math.max(tables.length, 1)}, minmax(0, 1fr))`,
+          }}
+        >
+          {tables.map((table) => (
+            <section
+              key={table.entry.id}
+              aria-label={table.entry.name}
+              className="min-w-0 overflow-hidden rounded-small border border-default-200"
+            >
+              <header className="flex items-center gap-1.5 border-b border-default-200 bg-default-50 px-3 py-1.5 text-xs font-medium text-default-700">
+                <span
+                  aria-hidden
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ background: seriesColors.get(table.entry.id) }}
+                />
+                <span className="truncate">{table.entry.name}</span>
+                {table.entry.unit && (
+                  <span className="font-normal text-default-400">
+                    ({table.entry.unit})
+                  </span>
+                )}
+              </header>
+              <ObservationDataTable
+                utcOffset={utcOffset}
+                rows={table.rows}
+                selected={selection.keys}
+                onSelect={selectFromTable}
+                page={pages[table.entry.id] ?? 0}
+                onPage={(page) =>
+                  setPages((pages) => ({
+                    ...pages,
+                    [table.entry.id]: page,
+                  }))
+                }
+                focusKey={
+                  selection.origin === 'graph' ||
+                  (selection.from && selection.from !== table.entry.id)
+                    ? (selection.keys.find(
+                        (key) => JSON.parse(key)[0] === table.entry.id
+                      ) ?? null)
+                    : null
+                }
+                // Scrolling one table moves the others to the same time.
+                syncRef={(scrollTo) => {
+                  scrollSync.current.set(table.entry.id, scrollTo)
+                  return () => {
+                    scrollSync.current.delete(table.entry.id)
+                  }
+                }}
+                onUserScroll={(top) =>
+                  scrollSync.current.forEach((scrollTo, id) => {
+                    if (id !== table.entry.id) scrollTo((row) => row.x >= top.x)
+                  })
+                }
+                maxHeight={
+                  tablesHeight
+                    ? // Leave room for the series name and the pager.
+                      `${Math.max(tablesHeight - 80, 140)}px`
+                    : undefined
+                }
+              />
+            </section>
+          ))}
         </div>
       )}
     </div>

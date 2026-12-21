@@ -94,12 +94,17 @@ test('correction checkboxes forward Shift-click and leave ordinary toggling to t
     onSelectCheckbox: (key, range) => calls.push([key, range]),
     onSelect: () => assert.fail('legacy checkbox handler'),
   })
-  const checkbox = nodes(tree).find((node) =>
-    node.type === 'input' && node.props['aria-label'].startsWith('qc.select_row ')
+  const checkbox = nodes(tree).find(
+    (node) =>
+      node.type === 'input' &&
+      node.props['aria-label'].startsWith('qc.select_row ')
   )
   checkbox.props.onChange({ nativeEvent: { shiftKey: false } })
   checkbox.props.onChange({ nativeEvent: { shiftKey: true } })
-  assert.deepEqual(calls, [['0', false], ['0', true]])
+  assert.deepEqual(calls, [
+    ['0', false],
+    ['0', true],
+  ])
 })
 
 test('group headers span only their visible columns', () => {

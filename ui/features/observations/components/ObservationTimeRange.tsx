@@ -1,9 +1,11 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import UtcDateRangeInputs from '@/components/date-time/UtcDateRangeInputs'
+
+import { filterControl } from './ChartResolutionControls'
 
 import { utcTimestamp } from '../../qc/lib/timezone'
 
@@ -33,17 +35,51 @@ export default function ObservationTimeRange({
     setLoaded({ start, end })
     setDraft({ start: start ?? '', end: end ?? '' })
   }
-  const from = utcTimestamp(draft.start),
-    to = utcTimestamp(draft.end)
-  const valid =
-    !!draft.start &&
-    !!draft.end &&
-    Number.isFinite(from) &&
-    Number.isFinite(to) &&
-    from < to
+  const isValid = (range: { start: string; end: string }) => {
+    const from = utcTimestamp(range.start),
+      to = utcTimestamp(range.end)
+    return (
+      !!range.start &&
+      !!range.end &&
+      Number.isFinite(from) &&
+      Number.isFinite(to) &&
+      from < to
+    )
+  }
+  const valid = isValid(draft)
+  // Edits apply by themselves once the range is valid; the pause lets a date
+  // be typed field by field without a request per keystroke.
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pending = useRef<(() => void) | null>(null)
+  // Closing the Filters menu unmounts this: apply a pending edit, don't drop it.
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current ?? undefined)
+      pending.current?.()
+    },
+    []
+  )
+  const change = (next: { start: string; end: string }) => {
+    setDraft(next)
+    clearTimeout(timer.current ?? undefined)
+    pending.current = null
+    if (!isValid(next)) return
+    pending.current = () => {
+      pending.current = null
+      onApply?.(
+        new Date(utcTimestamp(next.start)).toISOString(),
+        new Date(utcTimestamp(next.end)).toISOString()
+      )
+    }
+    timer.current = setTimeout(() => pending.current?.(), 700)
+  }
   return (
-    <div className="space-y-2">
+    // `contents`: the inputs join the chart's filter row.
+    <div className="contents">
       <UtcDateRangeInputs
+        className="contents"
+        controlClassName={filterControl}
+        picker
         start={draft.start}
         end={draft.end}
         utcOffset={utcOffset}
@@ -53,23 +89,14 @@ export default function ObservationTimeRange({
           <>
             <button
               type="button"
-              disabled={!valid || loading}
-              className="h-9 whitespace-nowrap rounded bg-primary px-3 text-sm text-white disabled:opacity-40"
-              onClick={() =>
-                onApply?.(
-                  new Date(from).toISOString(),
-                  new Date(to).toISOString()
-                )
-              }
-            >
-              {t('general.apply')}
-            </button>
-            <button
-              type="button"
               disabled={loading}
-              className="h-9 whitespace-nowrap rounded px-2 text-sm text-primary hover:bg-default-100 disabled:opacity-40"
+              className="h-8 whitespace-nowrap rounded-small px-3 text-xs text-primary hover:bg-default-100 disabled:opacity-40"
               title={t('observations.reset_range')}
-              onClick={onReset}
+              onClick={() => {
+                clearTimeout(timer.current ?? undefined)
+                pending.current = null
+                onReset?.()
+              }}
             >
               {t('general.reset')}
             </button>
@@ -80,11 +107,11 @@ export default function ObservationTimeRange({
             )}
           </>
         }
-        onStartChange={(start) => setDraft((draft) => ({ ...draft, start }))}
-        onEndChange={(end) => setDraft((draft) => ({ ...draft, end }))}
+        onStartChange={(start) => change({ ...draft, start })}
+        onEndChange={(end) => change({ ...draft, end })}
       />
       {!!draft.start && !!draft.end && !valid && (
-        <span role="alert" className="text-danger">
+        <span role="alert" className="col-span-full text-danger">
           {t('observations.invalid_range')}
         </span>
       )}

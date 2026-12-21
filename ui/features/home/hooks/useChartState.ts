@@ -1,5 +1,13 @@
 import { getSnapshotWindow } from '@/features/as-of/lib/snapshotWindow'
 import {
+  type AggregateFunction,
+  type AggregateInterval,
+  type ChartResolution,
+  autoAggregateInterval,
+  defaultChartResolution,
+  longerAggregateInterval,
+} from '@/features/observations/lib/aggregateResolution'
+import {
   type DatastreamChoice,
   datastreamChoice,
   datastreamChoices,
@@ -15,6 +23,7 @@ import {
   getWindowEndingAt,
 } from '@/features/observations/lib/observationWindow'
 import {
+  getAggregatesByDatastream,
   getLatestObservationTime,
   getObservationsByDatastream,
 } from '@/services/observations'
@@ -30,6 +39,13 @@ import { getDataSourceToken } from '@/lib/dataSourceTokens'
 import { getThingKey } from '../lib/utils'
 
 dayjs.extend(utc)
+
+/** What a chart series shows: the interval used, or why it shows raw data. */
+export type SeriesResolution = {
+  name: string
+  interval: AggregateInterval | null
+  status: 'raw' | 'aggregated' | 'notConfigured' | 'interval'
+}
 
 function toErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error && error.message.trim()) return error.message
@@ -97,6 +113,17 @@ export function useChartState({
     Observation[]
   >([])
   const [allSeries, setAllSeries] = useState<SeriesSource[]>([])
+  // Raw observations or aggregates. Mirrored in a ref because the loaders read
+  // it in the same tick it changes, like compareAsOfRef.
+  const [resolution, setResolution] = useState<ChartResolution>(
+    defaultChartResolution
+  )
+  const resolutionRef = useRef<ChartResolution>(defaultChartResolution)
+  const [seriesResolutions, setSeriesResolutions] = useState<
+    SeriesResolution[]
+  >([])
+  // Datastreams without an aggregation configuration (per endpoint).
+  const notAggregatedRef = useRef<Set<string>>(new Set())
   // ── As-Of snapshot comparison ────────────────────────────────────────────
   // The second snapshot to compare the current one against. Null (the default)
   // leaves every behaviour below exactly as it was. Purely chart-local: it
@@ -151,6 +178,7 @@ export function useChartState({
     setObservations([])
     setComparisonObservations([])
     setAllSeries([])
+    setSeriesResolutions([])
     setObsError(null)
     setObsLoading(false)
     setObsStart(null)
@@ -225,6 +253,121 @@ export function useChartState({
     )
     obsCacheRef.current.set(cacheKey, observationData)
     return { data: observationData, startIso, endIso }
+  }
+
+  /**
+   * One chart series at the chosen resolution. Aggregates are live only, so a
+   * snapshot always reads raw observations. Auto picks the interval from the
+   * window and moves to a longer one when the service skips it; a datastream
+   * without an aggregation configuration falls back to raw observations.
+   */
+  const fetchSeries = async (
+    stream: Datastream,
+    range: { start?: string | null; end?: string | null }
+  ) => {
+    const id = String(stream['@iot.id'] ?? stream.id ?? '')
+    const endpoint =
+      stream.__sourceEndpoint?.trim().replace(/\/+$/, '') ?? siteConfig.api_root
+    const name = String(stream.name ?? id)
+    const { interval: wanted, funcs, rawKeys } = resolutionRef.current
+    let interval =
+      asOfDate || wanted === 'raw'
+        ? null
+        : wanted === 'auto'
+          ? autoAggregateInterval(range.start, range.end)
+          : wanted
+    let status: SeriesResolution['status'] = 'raw'
+    if (interval && notAggregatedRef.current.has(`${endpoint}|${id}`)) {
+      interval = null
+      status = 'notConfigured'
+    }
+    const aggregate = async (
+      at: AggregateInterval,
+      func: AggregateFunction,
+      start: string,
+      end: string
+    ) => {
+      const cacheKey = `${endpoint}|${id}|${start}|${end}|${at}|${func}`
+      const cached = obsCacheRef.current.get(cacheKey)
+      if (cached) return { status: 'ok' as const, observationData: cached }
+      const result = await getAggregatesByDatastream(
+        getDataSourceToken(endpoint) ?? token ?? undefined,
+        id,
+        at,
+        func,
+        start,
+        end,
+        endpoint
+      )
+      if (result.status === 'ok')
+        obsCacheRef.current.set(cacheKey, result.observationData)
+      return result
+    }
+    while (interval && range.start && range.end) {
+      // The first statistic finds the interval; the others reuse it.
+      const first = await aggregate(interval, funcs[0], range.start, range.end)
+      if (first.status === 'ok') {
+        const at = interval
+        const rest = await Promise.all(
+          funcs
+            .slice(1)
+            .map((func) => aggregate(at, func, range.start!, range.end!))
+        )
+        if (rest.some((result) => result.status !== 'ok'))
+          throw new Error('Failed to load aggregates')
+        const raw = rawKeys?.includes(datastreamKey(stream))
+          ? await fetchObservations(
+              id,
+              stream.phenomenonTime,
+              range,
+              stream.__sourceEndpoint
+            )
+          : null
+        return {
+          series: [
+            ...(raw ? [{ data: raw.data, func: 'raw' as string }] : []),
+            ...[first, ...rest].map((result, i) => ({
+              data: result.observationData,
+              // Always named: the legend must tell aggregates from raw data.
+              func: funcs[i] as string,
+            })),
+          ],
+          startIso: range.start,
+          endIso: range.end,
+          resolution: { name, interval, status: 'aggregated' as const },
+        }
+      }
+      if (first.status === 'notConfigured') {
+        notAggregatedRef.current.add(`${endpoint}|${id}`)
+        status = 'notConfigured'
+        break
+      }
+      if (first.status === 'interval') {
+        if (wanted === 'auto') {
+          interval = longerAggregateInterval(interval)
+          continue
+        }
+        return {
+          series: [{ data: [] as Observation[], func: undefined }],
+          startIso: range.start,
+          endIso: range.end,
+          resolution: { name, interval, status: 'interval' as const },
+        }
+      }
+      throw new Error('Failed to load aggregates')
+    }
+    const result = await fetchObservations(
+      id,
+      stream.phenomenonTime,
+      range,
+      stream.__sourceEndpoint
+    )
+    return {
+      series: [{ data: result.data, func: undefined }],
+      startIso: result.startIso,
+      endIso: result.endIso,
+      resolution: { name, interval: null, status },
+    }
   }
 
   /**
@@ -428,6 +571,7 @@ export function useChartState({
     setComparisonDatastream(selected[1]?.datastream ?? null)
     setActiveDatastreamIds(selected.map((choice) => choice.key))
     setAllSeries([])
+    setSeriesResolutions([])
     setObservations([])
     setComparisonObservations([])
     setObsLoading(true)
@@ -466,26 +610,38 @@ export function useChartState({
         end: window!.endIso,
       }
       const results = await Promise.all(
-        selected.map(async (choice) => {
-          const stream = choice.datastream
-          const result = await fetchObservations(
-            String(stream['@iot.id'] ?? stream.id ?? ''),
-            stream.phenomenonTime,
-            range,
-            stream.__sourceEndpoint
-          )
-          return { datastream: stream, ...result }
-        })
-      )
-      if (request !== chartRequestRef.current) return
-      setAllSeries(
-        results.map((result) => ({
-          datastream: result.datastream,
-          observations: result.data,
+        selected.map(async (choice) => ({
+          datastream: choice.datastream,
+          ...(await fetchSeries(choice.datastream, range)),
         }))
       )
-      setObservations(results[0].data)
-      setComparisonObservations(results[1]?.data ?? [])
+      if (request !== chartRequestRef.current) return
+      setSeriesResolutions(results.map((result) => result.resolution))
+      // Each datastream's first series leads, so the second datastream keeps
+      // the secondary axis; further statistics follow.
+      const depth = Math.max(...results.map((result) => result.series.length))
+      const series = Array.from({ length: depth }, (_, i) =>
+        results.flatMap((result) =>
+          result.series[i]
+            ? [
+                {
+                  datastream: result.datastream,
+                  observations: result.series[i].data,
+                  func: result.series[i].func,
+                },
+              ]
+            : []
+        )
+      ).flat()
+      setAllSeries(series)
+      setActiveDatastreamIds(
+        series.map((item) => {
+          const key = datastreamKey(item.datastream)
+          return item.func ? `${key}~${item.func}` : key
+        })
+      )
+      setObservations(results[0].series[0].data)
+      setComparisonObservations(results[1]?.series[0].data ?? [])
       setObsStart(results[0].startIso)
       setObsEnd(results[0].endIso)
       setAsOfWindowFallback(window?.isFallback ?? false)
@@ -555,6 +711,16 @@ export function useChartState({
       return
     await changeSelectedDatastreams(keys)
   }
+  /** Add a stream to the chart's list without plotting it. */
+  const listChartDatastream = (key: string) => {
+    const choice = availableDatastreams.find((choice) => choice.key === key)
+    if (choice)
+      setListedChartChoices((choices) =>
+        choices.some((item) => item.key === key)
+          ? choices
+          : [...choices, choice]
+      )
+  }
   const removeChartDatastream = async (key: string) => {
     if (
       selectedDatastreamKeysForChart.length === 1 &&
@@ -575,6 +741,13 @@ export function useChartState({
     end?: string | null
   ) => {
     await loadChartDatastreams(selectedChartChoices, { start, end })
+  }
+
+  const changeResolution = async (next: ChartResolution) => {
+    resolutionRef.current = next
+    setResolution(next)
+    // No range override: a window the user picked is kept, a default one re-resolved.
+    await loadChartDatastreams(selectedChartChoices)
   }
 
   const changeCompareAsOfDate = async (nextDate: string | null) => {
@@ -709,6 +882,7 @@ export function useChartState({
     listedDatastreamKeys: listedChartChoices.map((choice) => choice.key),
     toggleChartDatastream,
     removeChartDatastream,
+    listChartDatastream,
     selectedDatastreamKeysForChart,
     isChartOpen,
     selectedDatastream,
@@ -725,6 +899,9 @@ export function useChartState({
     compareAsOfDate,
     compareAligned,
     changeCompareAsOfDate,
+    resolution,
+    seriesResolutions,
+    changeResolution,
     fetchObservations,
     resetChartState,
     onMapThingSelect,

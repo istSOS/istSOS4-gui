@@ -11,7 +11,6 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
 
@@ -30,7 +29,9 @@ export function getWindowEndingAt(anchor: string): ObservationWindow {
   const end = dayjs.utc(anchor)
   const resolvedEnd = end.isValid() ? end : dayjs.utc()
   return {
-    startIso: resolvedEnd.subtract(OBSERVATION_WINDOW_DAYS, 'day').toISOString(),
+    startIso: resolvedEnd
+      .subtract(OBSERVATION_WINDOW_DAYS, 'day')
+      .toISOString(),
     endIso: resolvedEnd.toISOString(),
   }
 }

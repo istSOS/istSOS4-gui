@@ -9,6 +9,8 @@ export type TooltipReading = {
   entry: GraphSeriesEntry
   row: GraphRow
   tag?: string
+  /** The series' line colour, shown as a dot beside its name. */
+  color?: string
 }
 export const escapeTooltipHtml = (text: string) =>
   text.replace(

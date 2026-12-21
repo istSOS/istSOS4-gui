@@ -92,6 +92,8 @@ export type SeriesSource = {
    * the −7d…0 axis instead of laying the two windows on top of each other.
    */
   anchorIso?: string | null
+  /** Statistic of an aggregate series, set only when several are drawn. */
+  func?: string
 }
 
 /**
@@ -325,11 +327,21 @@ export function buildSeriesEntries({
       const qualityMode = qualityModeOf(ds)
       // Each snapshot's own constraints: the value was written against them.
       const qualityConstraints = qualityConstraintsOf(ds)
+      // One datastream drawn once per statistic: the statistic tells them apart.
+      const func = entry?.func
+      const id = makeSeriesId(dsId, asOf)
       return {
-        id: makeSeriesId(dsId, asOf),
-        styleKey: dsId,
-        name: dsName,
-        datastreamName: String(ds?.name ?? dsId),
+        id: func ? `${id}~${func}` : id,
+        // Raw keeps the stream's own style, set from the stream chip.
+        styleKey: func && func !== 'raw' ? `${id}~${func}` : dsId,
+        // Raw is the stream itself: its plain name.
+        name:
+          func && func !== 'raw' ? `${dsName} · ${func.toUpperCase()}` : dsName,
+        // The tooltip names the statistic too, not just the stream.
+        datastreamName:
+          func && func !== 'raw'
+            ? `${ds?.name ?? dsId} · ${func.toUpperCase()}`
+            : String(ds?.name ?? dsId),
         unit: dsUnit,
         observedProperty: dsObservedProperty,
         rows: buildRows(entry?.observations, qualityConstraints, qualityMode),

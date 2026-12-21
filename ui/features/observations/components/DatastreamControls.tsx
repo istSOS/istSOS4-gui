@@ -1,10 +1,11 @@
 'use client'
 
+import { Input } from '@heroui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@heroui/popover'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CloseIcon, MoreIcon, PlusIcon } from '@/components/icons'
+import { ChevronDownIcon, MoreIcon, SearchIcon } from '@/components/icons'
 
 import {
   type DatastreamChoice,
@@ -17,13 +18,20 @@ import {
   resolveAppearance,
 } from '../lib/seriesAppearance'
 
-function StyleMenu({
-  choice,
+// Segmented control, as in the chart's view switch.
+const segmentGroup = 'inline-flex gap-0.5 rounded-lg bg-default-100 p-0.5'
+const segment =
+  'rounded-md px-2.5 py-1 text-xs font-medium text-default-600 hover:text-foreground aria-pressed:bg-content1 aria-pressed:text-primary aria-pressed:shadow-sm'
+
+export function StyleMenu({
+  styleKey,
+  name,
   style,
   color,
   onChange,
 }: {
-  choice: DatastreamChoice
+  styleKey: string
+  name: string
   style?: SeriesAppearance
   color: string
   onChange: (key: string, value: SeriesAppearance | null) => void
@@ -31,84 +39,83 @@ function StyleMenu({
   const { t } = useTranslation()
   const current = resolveAppearance(style, color)
   const update = (patch: SeriesAppearance) =>
-    onChange(choice.key, { ...style, ...patch })
+    onChange(styleKey, { ...style, ...patch })
   return (
-    <Popover placement="bottom-end" classNames={{ base: 'z-[6100]' }}>
+    <Popover placement="bottom-end" classNames={{ base: 'z-[6200]' }}>
       <PopoverTrigger>
         <button
           type="button"
-          className="rounded p-1 text-default-500 hover:bg-default-100"
+          className="rounded-full p-0.5 text-default-500 hover:bg-default-100"
           aria-label={t('observations.style_for', {
-            name: choice.datastream.name,
+            name: name,
           })}
         >
-          <MoreIcon size={16} />
+          <MoreIcon size={14} />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="max-h-[80dvh] w-64 items-stretch gap-3 overflow-y-auto p-4">
-        <p className="truncate text-sm font-semibold">
-          {t('observations.appearance')}
+      <PopoverContent className="w-64 items-stretch gap-3 p-3">
+        <p className="truncate text-xs font-semibold text-default-700">
+          {name}
         </p>
-        <fieldset className="space-y-1">
-          <legend className="mb-1 text-sm">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-default-500">
             {t('observations.display_as')}
-          </legend>
-          {(['line', 'bar'] as const).map((type) => (
-            <label
-              key={type}
-              className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-default-100"
-            >
-              <input
-                type="radio"
-                name={`display-${choice.key}`}
-                value={type}
-                checked={current.type === type}
-                onChange={() => update({ type })}
-              />
-              {t(`observations.chart_types.${type}`)}
-            </label>
-          ))}
-        </fieldset>
+          </span>
+          <div className={`${segmentGroup} w-full`} role="group">
+            {(['line', 'bar'] as const).map((type) => (
+              <button
+                key={type}
+                type="button"
+                aria-pressed={current.type === type}
+                className={`${segment} flex-1`}
+                onClick={() => update({ type })}
+              >
+                {t(`observations.chart_types.${type}`)}
+              </button>
+            ))}
+          </div>
+        </div>
         {current.type === 'line' && (
-          <>
-            <fieldset className="space-y-1">
-              <legend className="mb-1 text-sm">{t('observations.line')}</legend>
+          <div className="flex flex-col gap-1">
+            <span className="text-xs text-default-500">
+              {t('observations.line')}
+            </span>
+            <div className={`${segmentGroup} w-full`} role="group">
               {(['solid', 'dashed', 'dotted', 'none'] as const).map((line) => (
-                <label
+                <button
                   key={line}
-                  className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-default-100"
+                  type="button"
+                  aria-pressed={current.line === line}
+                  aria-label={t(`observations.lines.${line}`)}
+                  title={t(`observations.lines.${line}`)}
+                  className={`${segment} flex flex-1 items-center justify-center py-2`}
+                  onClick={() =>
+                    update({
+                      line,
+                      ...(line === 'none' ? { points: true } : {}),
+                    })
+                  }
                 >
-                  <input
-                    type="radio"
-                    name={`line-${choice.key}`}
-                    value={line}
-                    checked={current.line === line}
-                    onChange={() =>
-                      update({
-                        line,
-                        ...(line === 'none' ? { points: true } : {}),
-                      })
-                    }
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="w-6 shrink-0 text-center"
-                    style={{ color: current.color }}
-                  >
-                    {line === 'none' ? (
-                      '●'
-                    ) : (
-                      <span
-                        className="block border-t-2"
-                        style={{ borderTopStyle: line }}
-                      />
-                    )}
-                  </span>
-                  {t(`observations.lines.${line}`)}
-                </label>
+                  {line === 'none' ? (
+                    <span
+                      aria-hidden
+                      className="h-2 w-2 rounded-full"
+                      style={{ background: current.color }}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="block w-6 border-t-2"
+                      style={{
+                        borderTopStyle: line,
+                        borderColor: current.color,
+                      }}
+                    />
+                  )}
+                </button>
               ))}
-            </fieldset>
-            <label className="flex items-center gap-2 text-sm">
+            </div>
+            <label className="mt-1 flex items-center gap-2 text-xs text-default-700">
               <input
                 type="checkbox"
                 checked={current.points}
@@ -117,37 +124,48 @@ function StyleMenu({
               />
               {t('observations.points')}
             </label>
-          </>
+          </div>
         )}
-        <fieldset className="space-y-2">
-          <legend className="text-sm">{t('observations.color')}</legend>
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-default-500">
+            {t('observations.color')}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
             {SERIES_COLORS.map((color) => (
               <button
                 key={color}
                 type="button"
                 aria-label={t('observations.use_color', { color })}
                 aria-pressed={current.color.toLowerCase() === color}
-                className="h-6 w-6 rounded-full border-2 border-default-200 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2"
+                className="h-5 w-5 rounded-full aria-pressed:ring-2 aria-pressed:ring-default-foreground aria-pressed:ring-offset-2"
                 style={{ background: color }}
                 onClick={() => update({ color })}
               />
             ))}
+            <label
+              title={t('observations.custom_color')}
+              className="relative h-5 w-5 cursor-pointer overflow-hidden rounded-full border-medium border-dashed border-default-300"
+            >
+              <input
+                type="color"
+                aria-label={t('observations.custom_color')}
+                className="absolute inset-0 cursor-pointer opacity-0"
+                value={current.color}
+                onChange={(event) => update({ color: event.target.value })}
+              />
+              <span
+                aria-hidden
+                className="absolute inset-0 flex items-center justify-center text-[11px] leading-none text-default-500"
+              >
+                +
+              </span>
+            </label>
           </div>
-          <label className="flex items-center justify-between gap-2 text-sm">
-            {t('observations.custom_color')}
-            <input
-              type="color"
-              aria-label={t('observations.custom_color')}
-              value={current.color}
-              onChange={(event) => update({ color: event.target.value })}
-            />
-          </label>
-        </fieldset>
+        </div>
         <button
           type="button"
-          className="text-left text-sm text-primary"
-          onClick={() => onChange(choice.key, null)}
+          className="self-start text-xs text-primary hover:underline"
+          onClick={() => onChange(styleKey, null)}
         >
           {t('observations.reset_style')}
         </button>
@@ -156,192 +174,286 @@ function StyleMenu({
   )
 }
 
-/** Search admits streams to the legend; grey entries can always replace B. */
+const colorFor = (
+  key: string,
+  activeKeys: string[],
+  styles: SeriesAppearances
+) =>
+  resolveAppearance(
+    styles[key],
+    activeKeys.indexOf(key) === 0 ? SERIES_COLORS[0] : '#fb923c'
+  )
+
+/**
+ * Multiple select of the chart's datastreams, styled like the map filters and
+ * grouped by station. Any number can be listed; the legend picks the (up to
+ * two) plotted ones. Lives in the modal's DOM: a portalled popover fights the
+ * modal's focus trap.
+ */
 export default function DatastreamControls({
   choices,
   listedKeys,
   activeKeys,
   onToggle,
+  onList,
   onRemove,
-  styles,
-  onStyleChange,
   snapshots,
 }: {
   choices: DatastreamChoice[]
   listedKeys: string[]
   activeKeys: string[]
   onToggle: (key: string) => void
+  onList: (key: string) => void
   onRemove: (key: string) => void
-  styles: SeriesAppearances
-  onStyleChange: (key: string, value: SeriesAppearance | null) => void
   snapshots: boolean
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
-  const picker = useRef<HTMLDetailsElement>(null)
-  const search = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
+  const root = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
+    if (!open) return
     const outside = (event: PointerEvent) => {
-      if (picker.current && !picker.current.contains(event.target as Node))
-        picker.current.open = false
+      if (!root.current?.contains(event.target as Node)) setOpen(false)
     }
     document.addEventListener('pointerdown', outside)
     return () => document.removeEventListener('pointerdown', outside)
-  }, [])
-  const results = useMemo(
-    () => searchDatastreams(choices, query),
-    [choices, query]
-  )
+  }, [open])
+  const listed = listedKeys
+    .map((key) => choices.find((choice) => choice.key === key))
+    .filter((choice): choice is DatastreamChoice => !!choice)
+  const groups = useMemo(() => {
+    const byStation = new Map<string, DatastreamChoice[]>()
+    for (const choice of searchDatastreams(choices, query)) {
+      const station = [
+        choice.thing?.__sourceName ?? choice.datastream.__sourceName,
+        choice.thing?.name,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+      byStation.set(station, [...(byStation.get(station) ?? []), choice])
+    }
+    return [...byStation]
+  }, [choices, query])
+  const toggle = (key: string) => {
+    if (listedKeys.includes(key)) onRemove(key)
+    // Plot it straight away while there is a free slot.
+    else if (activeKeys.length < (snapshots ? 1 : 2)) onToggle(key)
+    else onList(key)
+  }
   return (
     <div
-      className="shrink-0 space-y-2"
-      aria-label={t('observations.datastreams')}
+      ref={root}
+      className="relative flex min-w-0 flex-col gap-1 text-xs text-default-600"
     >
-      <div
-        className="relative flex flex-wrap items-center gap-2"
-        aria-label={t('observations.stream_legend')}
+      <span id="chart-datastreams-label">{t('observations.datastreams')}</span>
+      <button
+        type="button"
+        aria-labelledby="chart-datastreams-label"
+        aria-expanded={open}
+        className="flex h-8 w-full items-center gap-2 rounded-small border-medium border-default-200 bg-content1 px-2 text-xs text-foreground transition-colors hover:border-default-400 aria-expanded:border-default-foreground"
+        onClick={() => setOpen((open) => !open)}
       >
-        {listedKeys.map((key) => {
-          const choice = choices.find((choice) => choice.key === key)
-          if (!choice) return null
-          const slot = activeKeys.indexOf(key)
-          const active = slot >= 0
-          const defaultColor = slot === 0 ? SERIES_COLORS[0] : '#fb923c'
-          const style = resolveAppearance(styles[key], defaultColor)
-          return (
-            <div
-              key={key}
-              className={`flex max-w-full sm:max-w-[26rem] items-center rounded border ${active ? 'border-default-300 bg-content1' : 'border-default-200 bg-default-100'}`}
-            >
-              <button
-                type="button"
-                aria-pressed={active}
-                title={choice.label}
-                className={`flex min-w-0 items-center gap-2 px-2 py-1.5 text-left text-xs ${active ? '' : 'text-default-500'}`}
-                onClick={() => onToggle(key)}
-              >
-                {style.type === 'bar' ? (
-                  <span
-                    aria-hidden
-                    className="w-7 shrink-0 text-center"
-                    style={{ color: active ? style.color : '#9ca3af' }}
-                  >
-                    ▂▆▄
-                  </span>
-                ) : (
-                  <span
-                    aria-hidden
-                    className="w-7 shrink-0 border-t-2"
-                    style={{
-                      borderColor: active ? style.color : '#9ca3af',
-                      borderTopStyle:
-                        style.line === 'dashed'
-                          ? 'dashed'
-                          : style.line === 'dotted'
-                            ? 'dotted'
-                            : 'solid',
-                    }}
-                  />
-                )}
-                <span className="shrink-0 font-semibold">
-                  {active ? (snapshots ? 'A/B' : slot === 0 ? 'A' : 'B') : '○'}
-                </span>
-                <span className="truncate">
-                  {[choice.thing?.name, choice.datastream.name]
-                    .filter(Boolean)
-                    .join(' · ') || choice.label}
-                </span>
-              </button>
-              <StyleMenu
-                choice={choice}
-                style={styles[key]}
-                color={defaultColor}
-                onChange={onStyleChange}
-              />
-              <button
-                type="button"
-                className="rounded p-1 text-default-500 hover:bg-default-200 disabled:opacity-30"
-                aria-label={t('observations.remove_stream', {
-                  name: choice.datastream.name,
-                })}
-                disabled={active && activeKeys.length === 1}
-                onClick={() => onRemove(key)}
-              >
-                <CloseIcon size={14} />
-              </button>
-            </div>
-          )
-        })}
-        <details
-          ref={picker}
-          className="shrink-0"
-          onToggle={(event) => {
-            if (event.currentTarget.open) search.current?.focus()
+        <SearchIcon size={14} className="shrink-0 text-default-500" />
+        <span className="min-w-0 flex-1 truncate text-left">
+          {listed.map((choice) => choice.datastream.name).join(', ')}
+        </span>
+        <span className="text-xs tabular-nums text-default-500">
+          {listed.length}/{choices.length}
+        </span>
+        <ChevronDownIcon size={14} className="shrink-0 text-default-500" />
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label={t('observations.datastreams')}
+          className="absolute left-0 top-full z-30 mt-1 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-large border border-default-200 bg-content1 shadow-large"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation()
+              setOpen(false)
+            }
           }}
         >
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded border border-default-300 px-3 py-1.5 text-sm text-primary">
-            <PlusIcon size={16} />
-            {t('observations.add_datastream')}
-          </summary>
-          <div className="absolute left-0 top-full z-30 mt-1 w-[min(540px,82vw)] rounded-lg border border-default-200 bg-content1 p-3 shadow-xl">
-            <input
-              ref={search}
-              type="search"
+          <div className="border-b border-default-100 p-2">
+            <Input
+              autoFocus
               aria-label={t('observations.search_streams')}
               placeholder={t('observations.search_streams')}
+              size="sm"
+              variant="bordered"
+              startContent={<SearchIcon size={16} />}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  if (picker.current) {
-                    picker.current.open = false
-                    picker.current.querySelector('summary')?.focus()
-                  }
-                }
-              }}
-              className="mb-2 w-full rounded border border-default-300 bg-content1 px-3 py-2 text-sm"
+              onValueChange={setQuery}
+              isClearable
+              onClear={() => setQuery('')}
             />
-            <ul
-              className="max-h-64 overflow-y-auto"
-              aria-label={t('observations.search_results')}
-            >
-              {results.map((choice) => (
-                <li key={choice.key}>
-                  <button
-                    type="button"
-                    disabled={activeKeys.includes(choice.key)}
-                    className="flex w-full items-start justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-default-100 disabled:opacity-50"
-                    onClick={() => {
-                      onToggle(choice.key)
-                      if (picker.current) {
-                        picker.current.open = false
-                        picker.current.querySelector('summary')?.focus()
-                      }
-                      setQuery('')
-                    }}
-                  >
-                    <span>{choice.label}</span>
-                    <span className="shrink-0 text-xs text-primary">
-                      {t(
-                        activeKeys.includes(choice.key)
-                          ? 'observations.plotted'
-                          : 'observations.show_stream'
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-              {!results.length && (
-                <li className="p-3 text-sm text-default-500">
-                  {t('observations.no_streams')}
-                </li>
-              )}
-            </ul>
+            <p className="mt-2 px-1 text-[11px] text-default-500">
+              {t('observations.max_streams')}
+            </p>
           </div>
-        </details>
-      </div>
+          <ul
+            className="max-h-[min(50vh,24rem)] overflow-y-auto px-2 pb-2 [scrollbar-width:thin]"
+            aria-label={t('observations.search_results')}
+          >
+            {groups.map(([station, items]) => (
+              <li key={station}>
+                <div className="truncate px-1 pb-1 pt-2 text-[11px] font-medium text-default-500">
+                  {station}
+                </div>
+                <ul>
+                  {items.map((choice) => {
+                    const on = listedKeys.includes(choice.key)
+                    return (
+                      <li key={choice.key}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          // The last plotted stream stays: the chart needs one.
+                          disabled={
+                            on &&
+                            activeKeys.length === 1 &&
+                            activeKeys[0] === choice.key
+                          }
+                          title={choice.label}
+                          className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs hover:bg-default-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-pressed:text-primary disabled:cursor-default"
+                          onClick={() => toggle(choice.key)}
+                        >
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            className={`h-4 w-4 shrink-0 ${on ? '' : 'invisible'}`}
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2.5}
+                          >
+                            <path d="M5 12.5l4.5 4.5L19 7.5" />
+                          </svg>
+                          <span className="truncate font-medium">
+                            {choice.datastream.name}
+                          </span>
+                          <span className="truncate text-default-500">
+                            {[
+                              choice.datastream.ObservedProperty?.name,
+                              choice.datastream.unitOfMeasurement?.symbol,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </li>
+            ))}
+            {!groups.length && (
+              <li role="status" className="px-1 py-3 text-xs text-default-500">
+                {t('observations.no_streams')}
+              </li>
+            )}
+          </ul>
+        </div>
+      )}
     </div>
+  )
+}
+
+/**
+ * Chart legend of the listed streams: a click plots or hides one (up to two
+ * plotted; a third replaces the second), ⋯ sets a plotted stream's style.
+ */
+export function StreamLegend({
+  choices,
+  listedKeys,
+  activeKeys,
+  onToggle,
+  styles,
+  onStyleChange,
+  rawKeys,
+  onToggleRaw,
+}: {
+  choices: DatastreamChoice[]
+  listedKeys: string[]
+  activeKeys: string[]
+  onToggle: (key: string) => void
+  styles: SeriesAppearances
+  onStyleChange: (key: string, value: SeriesAppearance | null) => void
+  /** Aggregated chart: streams whose raw observations are drawn too; a
+   *  click on a plotted chip turns them on or off. */
+  rawKeys?: string[]
+  onToggleRaw?: (key: string) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ul
+      className="flex flex-wrap items-center gap-1.5"
+      aria-label={t('observations.stream_legend')}
+    >
+      {listedKeys.map((key) => {
+        const choice = choices.find((choice) => choice.key === key)
+        if (!choice) return null
+        const on = activeKeys.includes(key)
+        const style = colorFor(key, activeKeys, styles)
+        const toggleRaw = on && rawKeys && onToggleRaw
+        // Coloured while the stream's own (raw) line is drawn.
+        const drawn = on && (!rawKeys || rawKeys.includes(key))
+        return (
+          <li
+            key={key}
+            className={`flex items-center rounded-full border pr-0.5 text-[11px] leading-none ${on ? 'border-default-200 bg-content1' : 'border-dashed border-default-300 text-default-400'}`}
+          >
+            <button
+              type="button"
+              aria-pressed={toggleRaw ? drawn : on}
+              // The last plotted stream stays: the chart needs one.
+              disabled={!toggleRaw && on && activeKeys.length === 1}
+              title={
+                toggleRaw
+                  ? `${choice.label} · ${t('observations.resolution.with_raw')}`
+                  : choice.label
+              }
+              className="flex items-center gap-1 rounded-full py-1 pl-2 pr-1 disabled:cursor-default"
+              onClick={() => (toggleRaw ? onToggleRaw(key) : onToggle(key))}
+            >
+              {style.type === 'bar' ? (
+                <span
+                  aria-hidden
+                  className="h-2 w-2 rounded-sm"
+                  style={{ background: drawn ? style.color : '#d4d4d8' }}
+                />
+              ) : (
+                <span
+                  aria-hidden
+                  className="w-3.5 border-t-2"
+                  style={{
+                    borderColor: drawn ? style.color : '#d4d4d8',
+                    borderTopStyle:
+                      style.line === 'none' ? 'dotted' : style.line,
+                  }}
+                />
+              )}
+              <span className={on ? 'text-default-700' : ''}>
+                {choice.datastream.name}
+              </span>
+              {choice.datastream.unitOfMeasurement?.symbol && (
+                <span className="text-default-400">
+                  ({choice.datastream.unitOfMeasurement.symbol})
+                </span>
+              )}
+            </button>
+            {drawn && (
+              <StyleMenu
+                styleKey={key}
+                name={choice.datastream.name}
+                style={styles[key]}
+                color={style.color}
+                onChange={onStyleChange}
+              />
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

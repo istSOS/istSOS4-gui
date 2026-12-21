@@ -35,6 +35,8 @@ export default function ObservationTable<
   focusKey,
   maxHeight = 'min(42dvh,380px)',
   totalRows,
+  onUserScroll,
+  syncRef,
 }: {
   rows: Row[]
   totalRows?: number
@@ -50,6 +52,12 @@ export default function ObservationTable<
   defaultColumns?: 'all' | Set<string>
   maxHeight?: string
   focusKey?: string | null
+  /** The top row after a scroll by the user (not by code). */
+  onUserScroll?: (topRow: Row) => void
+  /** Registers a "scroll to the first row matching" handle; returns cleanup. */
+  syncRef?: (
+    scrollTo: (match: (row: Row) => boolean) => void
+  ) => (() => void) | void
 }) {
   const { t } = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -58,6 +66,14 @@ export default function ObservationTable<
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(380)
   const scrollPageRef = useRef<number | null>(null)
+  // Set while code moves the scroller, so its scroll event is not the user's.
+  const programmaticRef = useRef(false)
+  const scrollByCode = (scroller: HTMLDivElement, top: number) => {
+    const before = scroller.scrollTop
+    scroller.scrollTop = top
+    if (scroller.scrollTop !== before) programmaticRef.current = true
+    setScrollTop(scroller.scrollTop)
+  }
   const rowsRef = useRef(rows)
   useEffect(() => {
     rowsRef.current = rows
@@ -160,10 +176,8 @@ export default function ObservationTable<
     if (continuous) {
       const index = rowsRef.current.findIndex((row) => row.key === focusKey)
       const scroller = scrollRef.current
-      if (index >= 0 && scroller) {
-        scroller.scrollTop = index * BROWSE_ROW_HEIGHT
-        setScrollTop(scroller.scrollTop)
-      }
+      if (index >= 0 && scroller)
+        scrollByCode(scroller, index * BROWSE_ROW_HEIGHT)
       return
     }
     const target = Array.from(
@@ -179,6 +193,18 @@ export default function ObservationTable<
         headerHeight
     }
   }, [focusKey, focusSelection, continuous, focusPage, firstKey, lastKey])
+  useEffect(() => {
+    if (!syncRef || !continuous) return
+    return syncRef((match) => {
+      const index = rowsRef.current.findIndex(match)
+      const scroller = scrollRef.current
+      if (scroller)
+        scrollByCode(
+          scroller,
+          (index < 0 ? rowsRef.current.length - 1 : index) * BROWSE_ROW_HEIGHT
+        )
+    })
+  }, [syncRef, continuous])
 
   return (
     <div className="min-h-0 min-w-0 space-y-1 bg-content1">
@@ -210,6 +236,12 @@ export default function ObservationTable<
                   if (rowIndex < start || rowIndex >= end) focused.blur()
                 }
                 setScrollTop(scroller.scrollTop)
+                if (programmaticRef.current) programmaticRef.current = false
+                else
+                  onUserScroll?.(
+                    rows[Math.floor(scroller.scrollTop / BROWSE_ROW_HEIGHT)] ??
+                      rows.at(-1)!
+                  )
                 const atBottom =
                   scroller.scrollTop > 0 &&
                   scroller.scrollTop + scroller.clientHeight >=

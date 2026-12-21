@@ -202,6 +202,7 @@ export default function HomePage({
     listedDatastreamKeys,
     toggleChartDatastream,
     removeChartDatastream,
+    listChartDatastream,
     isChartOpen,
     selectedDatastream,
     observations,
@@ -217,6 +218,9 @@ export default function HomePage({
     compareAsOfDate,
     compareAligned,
     changeCompareAsOfDate,
+    resolution,
+    seriesResolutions,
+    changeResolution,
     fetchObservations,
     resetChartState,
     onMapThingSelect,
@@ -449,14 +453,24 @@ export default function HomePage({
         isAsOfFallback={asOfWindowFallback}
         compareAsOfDate={compareAsOfDate}
         compareAligned={compareAligned}
+        resolution={resolution}
+        seriesResolutions={seriesResolutions}
+        onResolutionChange={(next) => {
+          void changeResolution(next)
+        }}
         onCompareAsOfDateChange={(date) => {
           void changeCompareAsOfDate(date)
         }}
         datastreamChoices={availableDatastreams}
         selectedDatastreamKeys={selectedDatastreamKeysForChart}
         listedDatastreamKeys={listedDatastreamKeys}
-        onToggleDatastream={(key) => { void toggleChartDatastream(key) }}
-        onRemoveDatastream={(key) => { void removeChartDatastream(key) }}
+        onToggleDatastream={(key) => {
+          void toggleChartDatastream(key)
+        }}
+        onListDatastream={listChartDatastream}
+        onRemoveDatastream={(key) => {
+          void removeChartDatastream(key)
+        }}
         datastream={selectedDatastream}
         observations={observations}
         comparisonDatastream={comparisonDatastream}

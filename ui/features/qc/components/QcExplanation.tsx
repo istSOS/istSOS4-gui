@@ -255,7 +255,7 @@ export default function QcExplanation({
             }}
             onFocusCapture={cancelClose}
             onBlur={(event) => blur(event.relatedTarget)}
-            className="z-[100] w-96 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-3 overflow-auto rounded-lg border border-default-300 bg-content1 p-4 text-sm font-normal text-foreground shadow-xl"
+            className="z-[100] w-80 max-w-[calc(100vw-24px)] max-h-[calc(100dvh-24px)] space-y-2 overflow-auto rounded-[10px] border border-default-200 bg-content1 px-3 py-2.5 text-xs font-normal text-foreground shadow-[0_6px_20px_rgba(15,23,42,0.10)]"
             style={{
               position:
                 portalContainer === document.body ? 'fixed' : 'absolute',
@@ -264,7 +264,9 @@ export default function QcExplanation({
             }}
           >
             <div className="flex items-start justify-between gap-3">
-              <p className="font-semibold">{title}</p>
+              <p className="text-[11px] font-semibold text-default-700">
+                {title}
+              </p>
               {icon && (
                 <button
                   type="button"
@@ -274,12 +276,12 @@ export default function QcExplanation({
                     trigger.current?.focus({ preventScroll: true })
                     changeOpen(false)
                   }}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-default-500 hover:bg-default-100 focus-visible:outline-2 focus-visible:outline-primary"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-default-500 hover:bg-default-100 focus-visible:outline-2 focus-visible:outline-primary"
                 >
                   <svg
                     aria-hidden="true"
-                    width="16"
-                    height="16"
+                    width="14"
+                    height="14"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"

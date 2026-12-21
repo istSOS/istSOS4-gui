@@ -40,6 +40,9 @@ export default function ObservationDataTable({
   onPage,
   focusKey,
   utcOffset = 0,
+  maxHeight = 'min(28dvh,260px)',
+  onUserScroll,
+  syncRef,
 }: {
   rows: ObservationDataRow[]
   selected: string[]
@@ -48,6 +51,11 @@ export default function ObservationDataTable({
   onPage: (page: number) => void
   focusKey?: string | null
   utcOffset?: number
+  maxHeight?: string
+  onUserScroll?: (topRow: ObservationDataRow) => void
+  syncRef?: (
+    scrollTo: (match: (row: ObservationDataRow) => boolean) => void
+  ) => (() => void) | void
 }) {
   const { t } = useTranslation()
   const multiple = new Set(rows.map((row) => row.entry.id)).size > 1
@@ -55,6 +63,7 @@ export default function ObservationDataTable({
     (max, row) => Math.max(max, row.entry.qualityConstraints?.length ?? 0),
     0
   )
+  const unit = multiple ? '' : (rows[0]?.entry.unit ?? '')
   const columns = useMemo(
     () => [
       ...(multiple ? [{ uid: 'series', name: t('observations.series') }] : []),
@@ -62,7 +71,12 @@ export default function ObservationDataTable({
         uid: 'time',
         name: t('qc.time_offset', { offset: formatUtcOffset(utcOffset) }),
       },
-      { uid: 'value', name: t('qc.value'), numeric: true },
+      {
+        uid: 'value',
+        // One series per table: its unit goes in the header, not every cell.
+        name: unit ? `${t('qc.value')} (${unit})` : t('qc.value'),
+        numeric: true,
+      },
       { uid: 'quality', name: t('qc.quality') },
       { uid: 'state', name: t('qc.data_state_label') },
       { uid: 'human', name: t('qc.human_review') },
@@ -71,7 +85,7 @@ export default function ObservationDataTable({
         name: `${t('qc.check')} ${i + 1}`,
       })),
     ],
-    [multiple, checkCount, t, utcOffset]
+    [multiple, checkCount, t, utcOffset, unit]
   )
   const cell = tableStyles.cell
   return (
@@ -85,7 +99,9 @@ export default function ObservationDataTable({
       onPage={onPage}
       focusKey={focusKey}
       defaultColumns={defaultColumns}
-      maxHeight="min(28dvh,260px)"
+      maxHeight={maxHeight}
+      onUserScroll={onUserScroll}
+      syncRef={syncRef}
       renderCells={(item, visible) => {
         const { row, entry } = item
         const constraints = entry.qualityConstraints ?? []
@@ -108,15 +124,25 @@ export default function ObservationDataTable({
                   onClick={() => onSelect([item.key])}
                 >
                   <time dateTime={phenomenonTimeEnd(item.time) ?? undefined}>
-                    {formatObservationTime(item.time, utcOffset)}
+                    {/* Offset is in the column header; zero fractions are noise. */}
+                    {formatObservationTime(item.time, utcOffset, true).replace(
+                      /\.0+\b/g,
+                      ''
+                    )}
                   </time>
                 </button>
               </td>
             )}
             {visible('value') && (
-              <td className={`${cell} ${tableStyles.numeric}`}>
-                {rawText(row.rawValue)}
-                {entry.unit ? ` ${entry.unit}` : ''}
+              <td
+                className={`${cell} ${tableStyles.numeric}`}
+                title={rawText(row.rawValue)}
+              >
+                {/* Aggregates carry long fractions: 3 decimals are enough to read. */}
+                {typeof row.rawValue === 'number'
+                  ? String(+row.rawValue.toFixed(3))
+                  : rawText(row.rawValue)}
+                {multiple && entry.unit ? ` ${entry.unit}` : ''}
               </td>
             )}
             {visible('quality') && (

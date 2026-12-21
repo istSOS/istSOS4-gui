@@ -61,6 +61,19 @@ function find(tree, type) {
   }
   return null
 }
+function findAll(tree, type) {
+  if (!tree || typeof tree !== 'object') return []
+  return [
+    ...(tree.type === type ? [tree] : []),
+    ...[tree.props?.children]
+      .flat(Infinity)
+      .flatMap((child) => findAll(child, type)),
+  ]
+}
+function walk(tree) {
+  if (!tree || typeof tree !== 'object') return []
+  return [tree, ...[tree.props?.children].flat(Infinity).flatMap(walk)]
+}
 function buttons(tree) {
   if (!tree || typeof tree !== 'object') return []
   return [
@@ -175,6 +188,7 @@ function mount(context, initial = {}) {
     chart,
     render,
     table: () => find(tree, 'DataTable').props,
+    tables: () => findAll(tree, 'DataTable').map((node) => node.props),
     details: () => find(tree, 'Details')?.props,
     series: (id) =>
       chart
@@ -185,7 +199,13 @@ function mount(context, initial = {}) {
       const button = buttons(tree).find(
         (button) => button.props.children === label
       )
+      // The view switch is a child component: press it through its onChange.
+      const view = /^observations\.view\.(\w+)$/.exec(label)?.[1]
+      const viewSwitch =
+        view &&
+        walk(tree).find((node) => node.type?.name === 'ObservationViewSwitch')
       if (button) button.props.onClick()
+      else if (viewSwitch) viewSwitch.props.onChange(view)
       else {
         const feature = Object.values(
           chart.getOption().toolbox[0].feature
@@ -333,8 +353,11 @@ test('aligned snapshots keep identical observation IDs separate and select each 
   const second = rows.find((row) => row.entry.asOf === earlier && row.x === x)
   app.table().onSelect([second.key])
   app.render()
+  // A row click selects the same plotted instant in every table, each its own reading.
   assert.equal(app.series(`__selected__1@${earlier}`).getData().count(), 1)
-  assert.equal(app.series(`__selected__1@${asOf}`).getData().count(), 0)
+  assert.equal(app.series(`__selected__1@${asOf}`).getData().count(), 1)
+  assert.ok(app.table().selected.includes(second.key))
+  assert.equal(new Set(app.table().selected).size, 2)
 })
 
 test('changing data clears old selections and missing readings remain selectable', (context) => {
@@ -412,7 +435,7 @@ test('style changes update existing series without resetting zoom or selection a
   assert.deepEqual(extent(app.chart), before)
 })
 
-test('Both/A/B filters preserve zoom and selection; graph selection reveals matching rows again', (context) => {
+test('each series gets its own table; graph selection pages it and the view switch keeps zoom', (context) => {
   const second = { ...stream, '@iot.id': 2, name: 'Second' }
   const app = mount(context, {
     allSeries: [
@@ -421,20 +444,22 @@ test('Both/A/B filters preserve zoom and selection; graph selection reveals matc
     ],
     activeDatastreamIds: ['1', '2'],
   })
-  assert.equal(app.table().rows.length, 200)
+  const [a, b] = app.tables()
+  assert.equal(app.tables().length, 2)
+  assert.ok(a.rows.every((row) => row.entry.id === '1'))
+  assert.ok(b.rows.every((row) => row.entry.id === '2'))
   app.chart.dispatchAction({ type: 'dataZoom', start: 20, end: 70 })
   const before = extent(app.chart)
-  app.press('A')
-  assert.equal(app.table().rows.length, 100)
-  assert.ok(app.table().rows.every((row) => row.entry.id === '1'))
-  app.table().onSelect([app.table().rows[40].key])
+  b.onPage(2)
   app.render()
-  app.press('B')
-  assert.ok(app.table().rows.every((row) => row.entry.id === '2'))
-  assert.equal(app.table().selected.length, 1)
-  assert.deepEqual(extent(app.chart), before)
-  app.click(app.table().rows[40].x, 20)
-  assert.equal(app.table().rows.length, 200)
+  assert.equal(app.tables()[1].page, 2)
+  assert.equal(app.tables()[0].page, 0)
+  app.click(a.rows[40].x, 20)
+  assert.equal(app.tables()[0].page, 1)
+  app.press('observations.view.chart')
+  assert.equal(app.tables().length, 0)
+  app.press('observations.view.both')
+  assert.equal(app.tables().length, 2)
   assert.deepEqual(extent(app.chart), before)
 })
 

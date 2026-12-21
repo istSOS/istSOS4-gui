@@ -51,7 +51,7 @@ export default async function RootLayout({
         style={{ backgroundColor: 'var(--color-primary)' }}
         className="min-h-screen"
       >
-        <Providers>
+        <Providers themeProps={{ defaultTheme: 'light', enableSystem: false }}>
           <AuthProvider>
             <AsOfProvider>
               <Navbar aggregationSources={aggregationSources} />

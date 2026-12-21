@@ -13,7 +13,11 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-import { fetchData } from '@/services/fetch'
+import type {
+  AggregateFunction,
+  AggregateInterval,
+} from '@/features/observations/lib/aggregateResolution'
+import { fetchData, withAuthHeaders } from '@/services/fetch'
 import { Observation } from '@/types/domain'
 
 import { siteConfig } from '@/config/site'
@@ -70,6 +74,69 @@ export async function getObservationsByDatastream(
   }
 
   return { observationData: values }
+}
+
+/**
+ * Aggregates of a datastream (GET /Datastreams(id)/Aggregates), shaped like
+ * Observations. Live only: aggregates are not versioned. The status tells the
+ * chart why there is nothing to show instead of a generic error:
+ * 'notConfigured' (404, no aggregation for the datastream) and 'interval'
+ * (400, an interval the service skips because it is not longer than the
+ * samplingFrequency).
+ */
+export async function getAggregatesByDatastream(
+  token: string | null | undefined,
+  datastreamId: string,
+  interval: AggregateInterval,
+  func: AggregateFunction,
+  start?: string,
+  end?: string,
+  apiRoot?: string
+): Promise<{
+  observationData: Observation[]
+  status: 'ok' | 'notConfigured' | 'interval' | 'error'
+}> {
+  const values: Observation[] = []
+  const baseRoot = (apiRoot ?? siteConfig.api_root).trim().replace(/\/+$/, '')
+  const apiBase = new URL(baseRoot)
+  const filter = phenomenonTimeWindowFilter(start, end)
+  let url: string | undefined =
+    `${baseRoot}/Datastreams(${encodeURIComponent(datastreamId)})/Aggregates` +
+    `?$interval=${interval}&$func=${func}` +
+    '&$orderby=phenomenonTime desc' +
+    '&$select=result,resultQuality,phenomenonTime' +
+    (filter ? `&$filter=${filter}` : '') +
+    '&$top=1000'
+
+  while (url) {
+    let response: Response
+    try {
+      response = await fetch(url, { headers: withAuthHeaders(token, {}, url) })
+    } catch {
+      return { observationData: [], status: 'error' }
+    }
+    if (!response.ok) {
+      const status =
+        response.status === 404
+          ? 'notConfigured'
+          : response.status === 400
+            ? 'interval'
+            : 'error'
+      return { observationData: [], status }
+    }
+    const data = await response.json().catch(() => null)
+    if (!Array.isArray(data?.value))
+      return { observationData: [], status: 'error' }
+    values.push(...data.value)
+    const nextLink: string | undefined = data['@iot.nextLink']
+    // The API builds nextLink with its public HOSTNAME: keep the configured origin.
+    url = nextLink
+      ? nextLink.startsWith('http')
+        ? `${apiBase.origin}${new URL(nextLink).pathname}${new URL(nextLink).search}`
+        : new URL(nextLink, baseRoot).toString()
+      : undefined
+  }
+  return { observationData: values, status: 'ok' }
 }
 
 /**

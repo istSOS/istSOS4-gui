@@ -79,14 +79,14 @@ const LANE_TAG_GAP = 6
  * chart — the band the date labels and the toolbox live in. The lane
  * block is inserted above it, and the plot gives up exactly that much height.
  */
-const AXIS_BAND = 84
+const AXIS_BAND = 70
 
 /**
  * Room under the toolbox for the icons' hover titles. Without it ECharts puts a
  * title above its icon, over the date labels. AXIS_BAND grows by the same
  * amount so the icons do not reach the dates.
  */
-const TOOLBOX_BOTTOM = 20
+const TOOLBOX_BOTTOM = 12
 
 const TOOLBOX_TITLE_BELOW_ICON = { textPosition: 'bottom' as const }
 
@@ -179,6 +179,31 @@ const COMPARE_B_COLOR = '#fb923c'
 const COMPARE_B_WIDTH = 1.5
 const COMPARE_B_OPACITY = 0.9
 
+/** Series past the first two, e.g. more statistics of one aggregate. */
+const EXTRA_COLORS = ['#10b981', '#8b5cf6', '#ef4444', '#0ea5e9', '#64748b']
+
+/**
+ * Fixed colour per statistic, so turning a stream's raw line on or off (or
+ * adding a statistic) never repaints the others. The second stream gets its own
+ * set so the two streams' statistics stay apart.
+ */
+const STAT_COLORS: Record<string, string>[] = [
+  {
+    avg: '#2563eb',
+    min: '#10b981',
+    max: '#8b5cf6',
+    sum: '#ef4444',
+    count: '#64748b',
+  },
+  {
+    avg: '#0ea5e9',
+    min: '#84cc16',
+    max: '#d946ef',
+    sum: '#f97316',
+    count: '#a8a29e',
+  },
+]
+
 /** Wash marking spans where the two snapshots disagree. */
 const CHANGE_BAND_COLOR = '#ef4444'
 
@@ -207,15 +232,24 @@ export function resolveSeriesColors(
   )
   const secondaryColor = isCompare ? COMPARE_B_COLOR : SNAPSHOT_COLOR
   const colors = new Map<string, string>()
+  let extra = 0
+  // Streams in plotting order: the first one's statistics take the first set.
+  const streams = [...new Set(seriesEntries.map((e) => e.id.split('~')[0]))]
   for (const entry of seriesEntries) {
+    const [stream, func] = entry.id.split('~')
+    const statColor =
+      func && func !== 'raw'
+        ? STAT_COLORS[Math.min(streams.indexOf(stream), 1)][func]
+        : undefined
     colors.set(
       entry.id,
       styles[entry.styleKey ?? entry.id]?.color ??
+        statColor ??
         (entry.id === primarySeries?.id
           ? primaryColor
           : entry.id === secondarySeries?.id
             ? secondaryColor
-            : '#94a3b8')
+            : EXTRA_COLORS[extra++ % EXTRA_COLORS.length])
     )
   }
   return colors
@@ -675,6 +709,11 @@ export function buildObservationGraphOption({
     !!secondarySeries &&
     !isCompare &&
     primarySeries?.unit !== secondarySeries.unit
+  // Extra series (more statistics) follow the axis of their unit.
+  const onSecondaryAxis = (entry: GraphSeriesEntry) =>
+    showSecondaryAxis &&
+    (entry.id === secondarySeries?.id ||
+      (entry.id !== primarySeries?.id && entry.unit === secondarySeries?.unit))
   // Live property comparison keeps amber; only snapshot-vs-snapshot goes red,
   // where amber would collide with this chart's own snapshot markLine.
   const seriesColors = resolveSeriesColors(
@@ -752,6 +791,14 @@ export function buildObservationGraphOption({
 
   const axisLine = { lineStyle: { color: primaryColor } }
 
+  // Room in the gutter for the strips' names (~6px a bold 10px character).
+  const laneLeft = Math.max(
+    50,
+    ...qualityLanes.map(
+      (lane) => (lane.tag?.length ?? 0) * 6 + LANE_TAG_GAP + 4
+    )
+  )
+
   const laneSeries: echarts.SeriesOption[] = hasLanes
     ? [
         buildQualityLaneSeries(qualityLanes, (lane) =>
@@ -759,7 +806,7 @@ export function buildObservationGraphOption({
             ? primaryColor
             : lane.id === secondarySeries?.id
               ? secondaryColor
-              : '#94a3b8'
+              : (seriesColors.get(lane.id) ?? '#94a3b8')
         ),
         buildLaneSnapSeries(
           qualityLanes.flatMap((lane) =>
@@ -779,8 +826,8 @@ export function buildObservationGraphOption({
     ...(hasLanes ? { axisPointer: { link: [{ xAxisIndex: 'all' }] } } : {}),
     grid: hasLanes
       ? [
-          { left: 50, right: 50, top: 30, bottom: plotBottom },
-          { left: 50, right: 50, height: laneBlock, bottom: AXIS_BAND },
+          { left: laneLeft, right: 50, top: 30, bottom: plotBottom },
+          { left: laneLeft, right: 50, height: laneBlock, bottom: AXIS_BAND },
         ]
       : {
           left: 50,
@@ -791,7 +838,10 @@ export function buildObservationGraphOption({
     tooltip: {
       trigger: 'axis',
       triggerOn: hoverTooltips ? 'mousemove|click' : 'click',
-      borderColor: primaryColor,
+      // Same card as the app's popovers: white, hairline border, soft shadow.
+      backgroundColor: '#ffffff',
+      borderColor: '#e4e4e7',
+      borderWidth: 1,
       formatter: (params: unknown) => {
         const items = (Array.isArray(params) ? params : [params]) as Array<{
           seriesName?: string
@@ -816,6 +866,7 @@ export function buildObservationGraphOption({
           readings.push({
             entry,
             row,
+            color: seriesColors.get(entry.id),
             tag: isCompare
               ? t(
                   entry.id === primarySeries?.id
@@ -834,7 +885,7 @@ export function buildObservationGraphOption({
       hideDelay: 400,
       transitionDuration: 0,
       extraCssText:
-        'max-width:min(440px,calc(100vw - 24px));max-height:70vh;overflow-y:auto;white-space:normal;padding:8px 10px;',
+        'max-width:min(440px,calc(100vw - 24px));max-height:70vh;overflow-y:auto;white-space:normal;padding:8px 10px;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,0.10);',
       axisPointer: {
         type: 'line',
         lineStyle: {
@@ -944,8 +995,13 @@ export function buildObservationGraphOption({
     yAxis: [
       {
         type: 'value',
+        // Shared axis of two properties: only the unit fits both.
         name:
-          secondarySeries && !showSecondaryAxis ? primarySeries?.unit : yLabel,
+          secondarySeries &&
+          !showSecondaryAxis &&
+          secondarySeries.observedProperty !== primarySeries?.observedProperty
+            ? primarySeries?.unit
+            : yLabel,
         nameLocation: 'middle',
         nameGap: 42,
         scale: axisScales[0],
@@ -1054,7 +1110,7 @@ export function buildObservationGraphOption({
           // Always the plot grid — with lanes present, grid 1 belongs to the strips.
           xAxisIndex: 0,
           // Compare mode keeps both snapshots on the shared left axis.
-          yAxisIndex: isSecondary && showSecondaryAxis ? 1 : 0,
+          yAxisIndex: onSecondaryAxis(entry) ? 1 : 0,
           // Amber dashed vertical lines at the snapshot dates, plus the magenta line
           // marking the selected reading — drawn once on the
           // primary series (avoids N overlapping lines/labels).
@@ -1088,8 +1144,7 @@ export function buildObservationGraphOption({
         name: `__selected__${entry.id}`,
         type: 'scatter' as const,
         xAxisIndex: 0,
-        yAxisIndex:
-          entry.id === secondarySeries?.id && showSecondaryAxis ? 1 : 0,
+        yAxisIndex: onSecondaryAxis(entry) ? 1 : 0,
         data: [],
         symbolSize: 11,
         z: 8,

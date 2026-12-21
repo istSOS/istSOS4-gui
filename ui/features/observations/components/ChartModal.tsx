@@ -1,6 +1,7 @@
 'use client'
 
 import { SNAPSHOT_WINDOW_DAYS } from '@/features/as-of/lib/snapshotWindow'
+import type { SeriesResolution } from '@/features/home/hooks/useChartState'
 import { Datastream, Observation } from '@/types/domain'
 import { Button } from '@heroui/button'
 import { DatePicker } from '@heroui/date-picker'
@@ -13,16 +14,24 @@ import {
 } from '@internationalized/date'
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { CloseIcon } from '@/components/icons'
+import { ChevronDownIcon, CloseIcon } from '@/components/icons'
 
-import DatastreamControls from './DatastreamControls'
-import ObservationGraph from './ObservationGraph'
+import ChartResolutionControls from './ChartResolutionControls'
+import DatastreamControls, {
+  StreamLegend,
+  StyleMenu,
+} from './DatastreamControls'
+import ObservationGraph, {
+  type ObservationView,
+  ObservationViewSwitch,
+} from './ObservationGraph'
 import ObservationTimeRange from './ObservationTimeRange'
 
 import { browserUtcOffset, formatObservationTime } from '../../qc/lib/timezone'
+import type { ChartResolution } from '../lib/aggregateResolution'
 import type { DatastreamChoice } from '../lib/datastreamSelection'
 import type { SnapshotMarker } from '../lib/observationGraphOptions'
 import {
@@ -52,6 +61,7 @@ type ChartModalProps = {
   selectedDatastreamKeys: string[]
   listedDatastreamKeys: string[]
   onToggleDatastream: (key: string) => void
+  onListDatastream: (key: string) => void
   onRemoveDatastream: (key: string) => void
   datastream?: Datastream | null
   observations?: Observation[]
@@ -90,6 +100,9 @@ type ChartModalProps = {
    * window). False once an explicit range puts both on one shared window.
    */
   compareAligned?: boolean
+  resolution?: ChartResolution
+  seriesResolutions?: SeriesResolution[]
+  onResolutionChange?: (next: ChartResolution) => void
 }
 
 /**
@@ -132,6 +145,7 @@ export default function ChartModal({
   selectedDatastreamKeys,
   listedDatastreamKeys,
   onToggleDatastream,
+  onListDatastream,
   onRemoveDatastream,
   datastream = null,
   observations = EMPTY_OBSERVATIONS,
@@ -152,6 +166,9 @@ export default function ChartModal({
   compareAsOfDate = null,
   onCompareAsOfDateChange,
   compareAligned = true,
+  resolution,
+  seriesResolutions,
+  onResolutionChange,
 }: ChartModalProps) {
   const { t } = useTranslation()
   const seriesStyles = useSeriesAppearances()
@@ -241,6 +258,35 @@ export default function ChartModal({
     start && end
       ? `${formatObservationTime(start, utcOffset)} — ${formatObservationTime(end, utcOffset)}`
       : null
+
+  const [view, setView] = useState<ObservationView>('both')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const filtersRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!filtersOpen) return
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node
+      // Only clicks elsewhere in the modal close it: the date picker's
+      // calendar is portalled outside, and clicks there must keep it open.
+      const modal =
+        filtersRef.current?.parentElement?.closest('[role="dialog"]')
+      if (modal?.contains(target) && !filtersRef.current?.contains(target))
+        setFiltersOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [filtersOpen])
+  // What the Filters menu holds, readable without opening it.
+  const shortTime = (iso: string) =>
+    dayjs.utc(iso).add(utcOffset, 'minute').format('D MMM HH:mm')
+  const filtersSummary = [
+    resolution && !isSnapshot
+      ? t(`observations.resolution.intervals.${resolution.interval}`)
+      : null,
+    start && end ? `${shortTime(start)} – ${shortTime(end)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   const fmtSnapshot = (iso: string) =>
     `${dayjs.utc(iso).format('MMM D, YYYY HH:mm')} UTC`
@@ -531,51 +577,108 @@ export default function ChartModal({
       <ModalContent>
         <ModalBody className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="flex h-full min-h-0 flex-col">
-            <div className="mb-2 shrink-0 space-y-2 border-b border-default-200 pb-2">
-              <ObservationTimeRange
-                start={
-                  isComparingSnapshots && compareAligned
-                    ? null
-                    : dataRange
-                      ? new Date(dataRange.start).toISOString()
-                      : start
-                }
-                end={
-                  isComparingSnapshots && compareAligned
-                    ? null
-                    : dataRange
-                      ? new Date(dataRange.end).toISOString()
-                      : end
-                }
-                utcOffset={utcOffset}
-                onOffsetChange={setUtcOffset}
-                onApply={onApplyRange}
-                onReset={onResetRange}
-                loading={loading}
-                trailingAction={
-                  <Button
-                    isIconOnly
-                    size="sm"
-                    className="h-6 w-6 min-w-6"
-                    radius="none"
-                    variant="light"
-                    aria-label={t('general.close')}
-                    onPress={onClose}
+            {/* What is plotted, and a Filters menu with everything else. */}
+            <div className="mb-2 flex shrink-0 items-end gap-3 border-b border-default-200 pb-3">
+              <div className="min-w-0 max-w-[36rem] flex-1">
+                <DatastreamControls
+                  choices={datastreamChoices}
+                  listedKeys={listedDatastreamKeys}
+                  activeKeys={selectedDatastreamKeys}
+                  onToggle={onToggleDatastream}
+                  onList={onListDatastream}
+                  onRemove={onRemoveDatastream}
+                  snapshots={isComparingSnapshots}
+                />
+              </div>
+              {/* In the modal's own DOM, not a portal: the modal's focus trap
+                  kept the inputs of a portalled popover from working. */}
+              <div ref={filtersRef} className="relative max-w-[24rem] shrink">
+                <Button
+                  size="sm"
+                  variant="bordered"
+                  aria-expanded={filtersOpen}
+                  onPress={() => setFiltersOpen((open) => !open)}
+                  className="h-8 w-full shrink justify-start gap-2 rounded-small border-default-200 bg-content1 px-3 text-xs data-[hover=true]:border-default-400 data-[hover=true]:opacity-100 aria-expanded:border-default-foreground"
+                  endContent={
+                    <ChevronDownIcon
+                      size={14}
+                      className="shrink-0 text-default-500"
+                    />
+                  }
+                >
+                  <span className="font-medium">
+                    {t('observations.filters')}
+                  </span>
+                  <span className="truncate text-default-500">
+                    {filtersSummary}
+                  </span>
+                </Button>
+                {filtersOpen && (
+                  <div
+                    role="dialog"
+                    aria-label={t('observations.filters')}
+                    className="absolute left-0 top-full z-30 mt-1 w-[32rem] max-w-[calc(100vw-1.5rem)] rounded-large border border-default-200 bg-content1 shadow-large"
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        event.stopPropagation()
+                        setFiltersOpen(false)
+                      }
+                    }}
                   >
-                    <CloseIcon size={18} />
-                  </Button>
-                }
-              />
-              <DatastreamControls
-                choices={datastreamChoices}
-                listedKeys={listedDatastreamKeys}
-                activeKeys={selectedDatastreamKeys}
-                onToggle={onToggleDatastream}
-                onRemove={onRemoveDatastream}
-                styles={seriesStyles}
-                onStyleChange={saveSeriesAppearance}
-                snapshots={isComparingSnapshots}
-              />
+                    {/* Two columns: resolution, then the period below a rule. */}
+                    <div className="flex w-full flex-col gap-3 p-4">
+                      {resolution && onResolutionChange && (
+                        <div className="grid grid-cols-2 items-end gap-3 border-b border-default-100 pb-3">
+                          <ChartResolutionControls
+                            value={resolution}
+                            series={seriesResolutions ?? []}
+                            disabled={loading}
+                            snapshot={isSnapshot}
+                            onChange={onResolutionChange}
+                          />
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 items-end gap-3">
+                        <ObservationTimeRange
+                          start={
+                            isComparingSnapshots && compareAligned
+                              ? null
+                              : dataRange
+                                ? new Date(dataRange.start).toISOString()
+                                : start
+                          }
+                          end={
+                            isComparingSnapshots && compareAligned
+                              ? null
+                              : dataRange
+                                ? new Date(dataRange.end).toISOString()
+                                : end
+                          }
+                          utcOffset={utcOffset}
+                          onOffsetChange={setUtcOffset}
+                          onApply={onApplyRange}
+                          onReset={onResetRange}
+                          loading={loading}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="ml-auto">
+                <ObservationViewSwitch value={view} onChange={setView} />
+              </div>
+              <Button
+                isIconOnly
+                size="sm"
+                className="h-6 w-6 min-w-6 self-start"
+                radius="none"
+                variant="light"
+                aria-label={t('general.close')}
+                onPress={onClose}
+              >
+                <CloseIcon size={18} />
+              </Button>
             </div>
             {/* Comparison gets its own strip instead of a fourth column.
                 As a column it was snapshot-only, so entering snapshot mode
@@ -764,6 +867,7 @@ export default function ChartModal({
             ))}
             <div className="min-h-0 flex-1">
               <ObservationGraph
+                view={view}
                 utcOffset={utcOffset}
                 datastream={datastream}
                 observations={observations}
@@ -783,6 +887,39 @@ export default function ChartModal({
                 isCompare={isComparingSnapshots}
                 changeRegions={compareDiff.regions}
                 asOfDate={isSnapshot ? asOfDate : null}
+                legend={
+                  <StreamLegend
+                    choices={datastreamChoices}
+                    listedKeys={listedDatastreamKeys}
+                    activeKeys={selectedDatastreamKeys}
+                    onToggle={onToggleDatastream}
+                    styles={seriesStyles}
+                    onStyleChange={saveSeriesAppearance}
+                    rawKeys={
+                      resolution && !isSnapshot && resolution.interval !== 'raw'
+                        ? (resolution.rawKeys ?? [])
+                        : undefined
+                    }
+                    onToggleRaw={(key) =>
+                      resolution &&
+                      onResolutionChange?.({
+                        ...resolution,
+                        rawKeys: resolution.rawKeys?.includes(key)
+                          ? resolution.rawKeys.filter((item) => item !== key)
+                          : [...(resolution.rawKeys ?? []), key],
+                      })
+                    }
+                  />
+                }
+                legendMenu={(entry, color) => (
+                  <StyleMenu
+                    styleKey={entry.styleKey ?? entry.id}
+                    name={entry.name}
+                    style={seriesStyles[entry.styleKey ?? entry.id]}
+                    color={color}
+                    onChange={saveSeriesAppearance}
+                  />
+                )}
                 height="100%"
               />
             </div>
