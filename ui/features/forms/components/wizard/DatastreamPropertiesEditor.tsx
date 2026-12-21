@@ -1,629 +1,359 @@
 'use client'
 
-import { checkIssue } from '@/features/qc/lib/checks'
 import type { Constraint } from '@/features/qc/lib/types'
 import { Button } from '@heroui/button'
-import { useState } from 'react'
+import { Checkbox } from '@heroui/checkbox'
+import { Input, Textarea } from '@heroui/input'
+import { Select, SelectItem } from '@heroui/select'
 import { useTranslation } from 'react-i18next'
 
 import InfoHint from './InfoHint'
-import type { DatastreamFormData, KeyValueItem } from './types'
+import {
+  AddButton,
+  DeleteButton,
+  fieldClassNames,
+  selectProps,
+} from './primitives'
+import type { KeyValueItem } from './types'
 
 import {
-  constraintsSignature,
-  managedProperties,
+  MAX_CHECKS,
+  constraintDefaults,
+  formCheckIssue,
   metadataIssue,
   propertyValue,
-  saqcDefaults,
   saqcParameters,
-  streamingChecks,
 } from '../../lib/datastreamMetadata'
 
-const control =
-  'w-full rounded-lg border border-default-300 bg-content1 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20'
+// Placeholder per parameter: the backend default when it is left empty.
+const PLACEHOLDERS: Record<string, string> = {
+  window: '6h · 30min · 1d',
+}
 
+/** Frequencies and quality checks of a Datastream's properties, as fields. */
 export default function DatastreamPropertiesEditor({
-  data,
+  items,
   onChange,
-  section = 'all',
+  part,
+  stored,
 }: {
-  data: DatastreamFormData
-  section?: 'all' | 'processing' | 'quality' | 'custom'
-  onChange: (data: DatastreamFormData) => void
+  items: KeyValueItem[]
+  onChange: (items: KeyValueItem[]) => void
+  /** Constraints as stored when the edit opened (see storedConstraints). */
+  stored?: string
+  /** Render only one section, so the form can place them apart. */
+  part?: 'timing' | 'checks'
 }) {
   const { t } = useTranslation()
-  const [newFunction, setNewFunction] = useState('flagRange')
-  const [reservedKey, setReservedKey] = useState('')
-  const items = data.properties
   const get = (key: string) => items.find((item) => item.key.trim() === key)
-  const change = (next: KeyValueItem[]) =>
-    onChange({
-      ...data,
-      properties: next,
-      constraintsReviewed:
-        constraintsSignature(next) === constraintsSignature(items)
-          ? data.constraintsReviewed
-          : false,
-    })
-  const set = (
-    key: string,
-    value: string,
-    valueType: 'text' | 'json' = 'text'
-  ) =>
-    change([
-      ...items.filter((item) => item.key.trim() !== key),
-      ...(value.trim() ? [{ key, value, valueType }] : []),
-    ])
-  let rawConstraints: unknown
+  const set = (key: string, value: string, valueType?: 'json') => {
+    const index = items.findIndex((item) => item.key.trim() === key)
+    const next = { key, value, ...(valueType ? { valueType } : {}) }
+    onChange(
+      !value.trim()
+        ? items.filter((_, i) => i !== index)
+        : index < 0
+          ? [...items, next]
+          : items.map((item, i) => (i === index ? next : item))
+    )
+  }
+  let raw: unknown
   try {
-    rawConstraints = propertyValue(get('constraints'))
+    raw = propertyValue(get('constraints'))
   } catch {
-    rawConstraints = 'invalid'
+    raw = 'invalid'
   }
-  const constraints = Array.isArray(rawConstraints)
-    ? rawConstraints
-    : rawConstraints === undefined
-      ? []
-      : null
-  const saveConstraints = (next: unknown[]) =>
-    set('constraints', JSON.stringify(next), 'json')
-  const custom = items.filter(
-    (item) => !managedProperties.includes(item.key.trim())
-  )
-  const saveCustom = (next: KeyValueItem[]) =>
-    change([
-      ...items.filter((item) => managedProperties.includes(item.key.trim())),
-      ...next,
-    ])
-  const issue = metadataIssue(
-    items,
-    data.originalConstraints,
-    data.constraintsReviewed
-  )
-  const layoutChanged =
-    data.originalConstraints !== undefined &&
-    constraintsSignature(items) !== data.originalConstraints
-  const move = (index: number, delta: number) => {
-    const next = [...constraints]
-    ;[next[index], next[index + delta]] = [next[index + delta], next[index]]
-    saveConstraints(next)
+  const constraints = Array.isArray(raw) ? raw : raw === undefined ? [] : null
+  const save = (next: unknown[]) =>
+    set('constraints', next.length ? JSON.stringify(next) : '', 'json')
+  const update = (index: number, key: string, value: unknown) => {
+    const next = { ...(constraints![index] as Constraint) }
+    if (value === undefined) delete next[key as keyof Constraint]
+    else (next as Record<string, unknown>)[key] = value
+    save(constraints!.map((entry, i) => (i === index ? next : entry)))
   }
-  const updateConstraint = (index: number, field: string, value: unknown) => {
-    const next = { ...constraints[index] }
-    if (value === undefined) delete next[field]
-    else next[field] = value
-    saveConstraints(constraints.map((entry, i) => (i === index ? next : entry)))
-  }
+  const issue = metadataIssue(items, stored)
+  const label = (key: string) => t(`datastreamMetadata.parameters.${key}`)
+
   return (
-    <div className="space-y-5">
-      {(section === 'all' || section === 'processing') && (
-        <fieldset className="space-y-4 rounded-xl border border-default-200 p-4">
-          <legend className="px-1 font-semibold">
-            {t('datastreamMetadata.timing')}{' '}
+    <div className="space-y-4 text-xs">
+      {part !== 'checks' && (
+        // One compact row: the two durations are short ISO strings.
+        <section className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <h4 className="flex items-center gap-1 text-sm font-medium">
+            {t('datastreamMetadata.timing')}
             <InfoHint title={t('datastreamMetadata.timing')}>
               {t('datastreamMetadata.timingHint')}
             </InfoHint>
-          </legend>
-
-          <div className="grid gap-5 md:grid-cols-2">
-            {['samplingFrequency', 'acquisitionFrequency'].map((key) => (
-              <div key={key} className="space-y-1.5 text-sm">
-                <span className="flex items-center gap-1 font-medium">
-                  {t(`datastreamMetadata.fields.${key}`)}
-                  <InfoHint title={t(`datastreamMetadata.fields.${key}`)}>
-                    {t(`datastreamMetadata.hints.${key}`)}
-                  </InfoHint>
-                </span>
-                <input
-                  className={control}
-                  aria-label={t(`datastreamMetadata.fields.${key}`)}
-                  value={get(key)?.value ?? ''}
-                  placeholder={key === 'samplingFrequency' ? 'PT10M' : 'PT1H'}
-                  onChange={(event) => set(key, event.target.value)}
-                  aria-invalid={issue?.key === key}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="block space-y-1.5 text-sm">
-            <span className="flex items-center gap-1 font-medium">
-              {t('datastreamMetadata.fields.calculationMethod')}
-              <InfoHint
-                title={t('datastreamMetadata.fields.calculationMethod')}
-              >
-                {t('datastreamMetadata.hints.calculationMethod')}
-              </InfoHint>
-            </span>
-            <textarea
-              className={control}
-              rows={2}
-              aria-label={t('datastreamMetadata.fields.calculationMethod')}
-              value={get('calculationMethod')?.value ?? ''}
-              onChange={(event) => set('calculationMethod', event.target.value)}
-            />
-          </div>
-        </fieldset>
+          </h4>
+          {(['samplingFrequency', 'acquisitionFrequency'] as const).map(
+            (key) => (
+              <Input
+                key={key}
+                size="sm"
+                variant="flat"
+                radius="sm"
+                labelPlacement="outside-left"
+                className="w-auto"
+                classNames={{ ...fieldClassNames, mainWrapper: 'w-32' }}
+                label={t(`datastreamMetadata.fields.${key}`)}
+                value={get(key)?.value ?? ''}
+                placeholder={key === 'samplingFrequency' ? 'PT10M' : 'PT12H'}
+                isInvalid={issue?.key === key}
+                onChange={(event) => set(key, event.target.value)}
+              />
+            )
+          )}
+        </section>
       )}
-      {(section === 'all' || section === 'quality') && (
-        <section
-          className="space-y-4 rounded-xl border border-default-200 p-4"
-          aria-label={t('datastreamMetadata.constraints')}
-        >
-          <div>
-            <h3 className="flex items-center gap-1 font-semibold">
+
+      {part !== 'timing' && (
+        <section className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="flex items-center gap-1 text-sm font-medium">
               {t('datastreamMetadata.constraints')}
               <InfoHint title={t('datastreamMetadata.constraints')}>
                 {t('datastreamMetadata.constraintsHint')}
               </InfoHint>
-            </h3>
+            </h4>
+            {constraints && (
+              <AddButton
+                label={t('datastreamMetadata.addCheck')}
+                disabled={constraints.length >= MAX_CHECKS}
+                hint={t('datastreamMetadata.limitHint')}
+                onClick={() =>
+                  save([...constraints, constraintDefaults.flagRange])
+                }
+              />
+            )}
           </div>
+
           {constraints === null ? (
-            <div className="space-y-3">
-              <div className="flex items-center gap-1 text-sm text-warning-700">
-                {t('datastreamFlow.storedDefinition')}
-                <InfoHint title={t('datastreamFlow.storedDefinition')}>
-                  {t('datastreamMetadata.legacyConstraints')}
-                </InfoHint>
-              </div>
-              <label className="block text-sm">
-                {t('datastreamMetadata.rawDefinition')}
-                <textarea
-                  className={`${control} mt-1 font-mono`}
-                  rows={4}
-                  value={get('constraints')?.value ?? ''}
-                  onChange={(event) =>
-                    set('constraints', event.target.value, 'json')
-                  }
-                />
-              </label>
-              <Button
+            // Not a list: show the stored text so nothing is lost silently.
+            <div className="space-y-2 rounded-medium border border-warning-200 bg-warning-50 p-3">
+              <p className="text-warning-700">
+                {t('datastreamMetadata.invalidStored')}
+              </p>
+              <Textarea
                 size="sm"
                 variant="flat"
-                onPress={() => saveConstraints([])}
-              >
-                {t('datastreamMetadata.startGuided')}
-              </Button>
-            </div>
-          ) : (
-            <>
-              {constraints.length === 0 && (
-                <p className="text-sm text-default-500">
-                  {t('datastreamMetadata.noConstraints')}
-                </p>
-              )}
-              {constraints.map((raw, index) => {
-                const constraint =
-                  raw && typeof raw === 'object' && !Array.isArray(raw)
-                    ? (raw as Constraint)
-                    : null
-                const type =
-                  typeof constraint?.type === 'string' ? constraint.type : ''
-                const guided = constraint && !checkIssue(constraint)
-                return (
-                  <div
-                    key={index}
-                    className="space-y-3 rounded-lg bg-default-50 p-4"
-                  >
-                    <div className="flex flex-wrap items-end justify-between gap-3">
-                      <label className="min-w-48 flex-1 text-sm">
-                        <span className="mb-1 block font-medium">
-                          {t('datastreamMetadata.slot', { slot: index + 1 })}
-                        </span>
-                        <select
-                          className={control}
-                          value={type}
-                          onChange={(event) =>
-                            saveConstraints(
-                              constraints.map((entry, i) =>
-                                i === index
-                                  ? { ...saqcDefaults[event.target.value] }
-                                  : entry
-                              )
-                            )
-                          }
-                        >
-                          {!Object.hasOwn(saqcDefaults, type) && (
-                            <option value={type}>
-                              {type || t('datastreamMetadata.unknownFunction')}
-                            </option>
-                          )}
-                          {Object.keys(saqcDefaults).map((kind) => (
-                            <option key={kind} value={kind}>
-                              {kind} —{' '}
-                              {t(`datastreamMetadata.functions.${kind}.name`)}
-                              {!streamingChecks.includes(kind) &&
-                                ` (${t('datastreamMetadata.manualOnly')})`}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <div className="flex flex-wrap gap-1">
-                        <Button
-                          size="sm"
-                          variant="light"
-                          isDisabled={index === 0}
-                          onPress={() => move(index, -1)}
-                          aria-label={t('datastreamMetadata.moveUp', {
-                            slot: index + 1,
-                          })}
-                        >
-                          ↑
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="light"
-                          isDisabled={index === constraints.length - 1}
-                          onPress={() => move(index, 1)}
-                          aria-label={t('datastreamMetadata.moveDown', {
-                            slot: index + 1,
-                          })}
-                        >
-                          ↓
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="light"
-                          color="danger"
-                          onPress={() =>
-                            saveConstraints(
-                              constraints.filter((_, i) => i !== index)
-                            )
-                          }
-                          aria-label={t('datastreamMetadata.removeCheck', {
-                            slot: index + 1,
-                          })}
-                        >
-                          {t('general.delete')}
-                        </Button>
-                      </div>
-                    </div>
-                    {guided ? (
-                      <>
-                        <div className="flex items-center gap-1 text-xs text-default-500">
-                          {t(`datastreamMetadata.functions.${type}.name`)}
-                          <InfoHint title={type}>
-                            {t(`datastreamMetadata.functions.${type}.hint`)}
-                            {!streamingChecks.includes(type) && (
-                              <p>
-                                {t('datastreamMetadata.streamingUnsupported')}
-                              </p>
-                            )}
-                            {type === 'flagZScore' && (
-                              <p>{t('datastreamMetadata.centerFalse')}</p>
-                            )}
-                          </InfoHint>
-                        </div>
-
-                        <div className="grid items-start gap-4 sm:grid-cols-2">
-                          {saqcParameters[type]
-                            .filter((key) => key !== 'center')
-                            .map((key) => (
-                              <div key={key} className="space-y-1 text-sm">
-                                <span className="flex items-center gap-1 font-medium">
-                                  {t(`datastreamMetadata.parameters.${key}`)}
-                                  {[
-                                    'window',
-                                    'min_periods',
-                                    'min_residuals',
-                                  ].includes(key) && (
-                                    <InfoHint
-                                      title={t(
-                                        `datastreamMetadata.parameters.${key}`
-                                      )}
-                                    >
-                                      {t(`datastreamMetadata.hints.${key}`)}
-                                    </InfoHint>
-                                  )}
-                                </span>
-                                {key === 'method' ? (
-                                  <select
-                                    className={control}
-                                    aria-label={t(
-                                      `datastreamMetadata.parameters.${key}`
-                                    )}
-                                    value={String(constraint[key] ?? '')}
-                                    onChange={(event) =>
-                                      updateConstraint(
-                                        index,
-                                        key,
-                                        event.target.value || undefined
-                                      )
-                                    }
-                                  >
-                                    <option value="">
-                                      {t('datastreamMetadata.backendDefault')}
-                                    </option>
-                                    <option value="standard">
-                                      {t('datastreamMetadata.standard')}
-                                    </option>
-                                    <option value="modified">
-                                      {t('datastreamMetadata.modified')}
-                                    </option>
-                                  </select>
-                                ) : (
-                                  <input
-                                    className={control}
-                                    aria-label={t(
-                                      `datastreamMetadata.parameters.${key}`
-                                    )}
-                                    type={key === 'window' ? 'text' : 'number'}
-                                    required={
-                                      (key === 'thresh' &&
-                                        type === 'flagConstants') ||
-                                      (key === 'window' &&
-                                        [
-                                          'flagConstants',
-                                          'flagJumps',
-                                          'flagByVariance',
-                                        ].includes(type))
-                                    }
-                                    step={
-                                      [
-                                        'min_periods',
-                                        'maxna',
-                                        'maxna_group',
-                                      ].includes(key)
-                                        ? '1'
-                                        : 'any'
-                                    }
-                                    placeholder={
-                                      key === 'window'
-                                        ? '3h / 30min'
-                                        : type === 'flagConstants' &&
-                                            key === 'thresh'
-                                          ? t(
-                                              'datastreamMetadata.requiredValue'
-                                            )
-                                          : t(
-                                              'datastreamMetadata.backendDefault'
-                                            )
-                                    }
-                                    value={
-                                      constraint[key] == null
-                                        ? ''
-                                        : String(constraint[key])
-                                    }
-                                    onChange={(event) =>
-                                      updateConstraint(
-                                        index,
-                                        key,
-                                        event.target.value === ''
-                                          ? undefined
-                                          : key === 'window'
-                                            ? event.target.value
-                                            : Number.isFinite(
-                                                  Number(event.target.value)
-                                                )
-                                              ? Number(event.target.value)
-                                              : event.target.value
-                                      )
-                                    }
-                                  />
-                                )}
-                              </div>
-                            ))}
-                        </div>
-                      </>
-                    ) : (
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-1 text-sm text-warning-700">
-                          {t('datastreamFlow.preserved')}
-                          <InfoHint title={t('datastreamFlow.preserved')}>
-                            {t('datastreamMetadata.unsupported')}
-                          </InfoHint>
-                        </div>
-                        <details className="text-sm">
-                          <summary className="cursor-pointer">
-                            {t('datastreamMetadata.rawDefinition')}
-                          </summary>
-                          <pre className="mt-2 overflow-auto whitespace-pre-wrap break-words text-xs">
-                            {JSON.stringify(raw, null, 2)}
-                          </pre>
-                        </details>
-                        {Object.hasOwn(saqcDefaults, type) && (
-                          <Button
-                            size="sm"
-                            variant="bordered"
-                            onPress={() =>
-                              saveConstraints(
-                                constraints.map((entry, i) =>
-                                  i === index
-                                    ? { ...saqcDefaults[type] }
-                                    : entry
-                                )
-                              )
-                            }
-                          >
-                            {t('datastreamMetadata.useGuided')}
-                          </Button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-              <div className="flex flex-wrap items-end gap-3">
-                <label className="min-w-56 flex-1 text-sm">
-                  <span className="mb-1 block">
-                    {t('datastreamMetadata.addFunction')}
-                  </span>
-                  <select
-                    className={control}
-                    value={newFunction}
-                    onChange={(event) => setNewFunction(event.target.value)}
-                  >
-                    {Object.keys(saqcDefaults).map((kind) => (
-                      <option key={kind} value={kind}>
-                        {kind} —{' '}
-                        {t(`datastreamMetadata.functions.${kind}.name`)}
-                        {!streamingChecks.includes(kind) &&
-                          ` (${t('datastreamMetadata.manualOnly')})`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <Button
-                  size="sm"
-                  color="primary"
-                  variant="flat"
-                  isDisabled={constraints.length >= 4}
-                  onPress={() =>
-                    saveConstraints([
-                      ...constraints,
-                      { ...saqcDefaults[newFunction] },
-                    ])
-                  }
-                >
-                  {t('datastreamMetadata.addCheck')}
-                </Button>
-              </div>
-              <details className="text-sm">
-                <summary className="cursor-pointer">
-                  {t('datastreamMetadata.jsonPreview')}
-                </summary>
-                <pre className="mt-2 overflow-auto whitespace-pre-wrap break-words text-xs">
-                  {JSON.stringify(constraints, null, 2)}
-                </pre>
-              </details>
-            </>
-          )}
-          {layoutChanged && (
-            <div className="flex items-center gap-2 rounded-lg bg-warning-50 p-3 text-sm text-warning-800">
-              <label className="flex items-center gap-2">
-                <input
-                  className="mt-1"
-                  type="checkbox"
-                  checked={data.constraintsReviewed ?? false}
-                  onChange={(event) =>
-                    onChange({
-                      ...data,
-                      constraintsReviewed: event.target.checked,
-                    })
-                  }
-                />
-                <span>{t('datastreamFlow.reviewQc')}</span>
-              </label>
-              <InfoHint title={t('datastreamFlow.reviewQc')}>
-                {t('datastreamMetadata.review')}
-              </InfoHint>
-            </div>
-          )}
-        </section>
-      )}
-      {(section === 'all' || section === 'custom') && (
-        <section
-          className="space-y-3 rounded-xl border border-default-200 p-3 sm:p-4"
-          aria-label={t('datastreamMetadata.custom')}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1">
-              {section === 'all' && (
-                <h3 className="font-semibold">
-                  {t('datastreamMetadata.custom')}
-                </h3>
-              )}
-              <InfoHint title={t('datastreamMetadata.custom')}>
-                {t('datastreamMetadata.customHint')}
-              </InfoHint>
-            </div>
-            <Button
-              size="sm"
-              variant="bordered"
-              onPress={() =>
-                saveCustom([
-                  ...custom,
-                  { key: '', value: '', valueType: 'text' },
-                ])
-              }
-            >
-              {t('datastreamMetadata.addProperty')}
-            </Button>
-          </div>
-          {custom.map((item, index) => (
-            <div
-              key={index}
-              className="grid gap-2 border-b border-default-100 pb-3 sm:grid-cols-[minmax(0,1fr)_6rem_minmax(0,2fr)_auto]"
-            >
-              <label className="text-sm">
-                {t('general.property_key')}
-                <input
-                  className={`${control} mt-1`}
-                  value={item.key}
-                  onChange={(event) => {
-                    const key = event.target.value
-                    if (managedProperties.includes(key.trim())) {
-                      setReservedKey(key.trim())
-                      return
-                    }
-                    setReservedKey('')
-                    saveCustom(
-                      custom.map((entry, i) =>
-                        i === index ? { ...entry, key } : entry
-                      )
-                    )
-                  }}
-                />
-              </label>
-              <label className="text-sm">
-                {t('datastreamMetadata.valueType')}
-                <select
-                  className={`${control} mt-1`}
-                  value={item.valueType ?? 'text'}
-                  onChange={(event) =>
-                    saveCustom(
-                      custom.map((entry, i) =>
-                        i === index
-                          ? {
-                              ...entry,
-                              valueType: event.target.value as 'text' | 'json',
-                            }
-                          : entry
-                      )
-                    )
-                  }
-                >
-                  <option value="text">{t('datastreamMetadata.text')}</option>
-                  <option value="json">JSON</option>
-                </select>
-              </label>
-              <label className="text-sm">
-                {t('general.property_value')}
-                <textarea
-                  className={`${control} mt-1 ${item.valueType === 'json' ? 'font-mono' : ''}`}
-                  rows={item.valueType === 'json' ? 3 : 1}
-                  value={item.value}
-                  onChange={(event) =>
-                    saveCustom(
-                      custom.map((entry, i) =>
-                        i === index
-                          ? { ...entry, value: event.target.value }
-                          : entry
-                      )
-                    )
-                  }
-                />
-              </label>
+                radius="sm"
+                minRows={3}
+                aria-label={t('datastreamMetadata.constraints')}
+                classNames={{ ...fieldClassNames, input: 'font-mono text-xs' }}
+                value={get('constraints')?.value ?? ''}
+                onChange={(event) =>
+                  set('constraints', event.target.value, 'json')
+                }
+              />
               <Button
                 size="sm"
                 variant="light"
-                color="danger"
-                className="self-end"
-                onPress={() => saveCustom(custom.filter((_, i) => i !== index))}
+                color="primary"
+                onPress={() => save([])}
               >
-                {t('general.delete')}
+                {t('datastreamMetadata.startOver')}
               </Button>
             </div>
-          ))}
-          {reservedKey && (
-            <p role="alert" className="text-sm text-danger">
-              {t('datastreamMetadata.managedKey', { key: reservedKey })}
+          ) : constraints.length === 0 ? (
+            <p className="rounded-medium border border-dashed border-default-200 p-3 text-default-500">
+              {t('datastreamMetadata.noConstraints')}
             </p>
+          ) : (
+            <ol className="flex flex-wrap items-start gap-2">
+              {constraints.map((entry, index) => {
+                const constraint =
+                  entry && typeof entry === 'object' && !Array.isArray(entry)
+                    ? (entry as Constraint)
+                    : null
+                const type = constraint?.type ?? ''
+                const guided =
+                  !!constraint &&
+                  Object.hasOwn(constraintDefaults, type) &&
+                  !formCheckIssue(constraint)
+                const slotIssue = issue?.slot === index + 1 ? issue : null
+                const params = guided
+                  ? saqcParameters[type].filter((key) => key !== 'center')
+                      .length
+                  : 3
+                return (
+                  <li
+                    key={index}
+                    // Width follows the parameter count, so all checks share one row.
+                    style={{
+                      flex: `${params} 1 ${Math.max(15, params * 6)}rem`,
+                    }}
+                    className={`min-w-0 rounded-medium border p-2.5 ${slotIssue ? 'border-danger-200' : 'border-default-200'}`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Select
+                        {...selectProps}
+                        className="max-w-44"
+                        aria-label={t('datastreamMetadata.slot', {
+                          slot: index + 1,
+                        })}
+                        disallowEmptySelection
+                        selectedKeys={[type || '?']}
+                        onChange={(event) =>
+                          Object.hasOwn(
+                            constraintDefaults,
+                            event.target.value
+                          ) &&
+                          save(
+                            constraints.map((item, i) =>
+                              i === index
+                                ? constraintDefaults[event.target.value]
+                                : item
+                            )
+                          )
+                        }
+                      >
+                        {[
+                          ...(Object.hasOwn(constraintDefaults, type)
+                            ? []
+                            : [
+                                <SelectItem key={type || '?'}>
+                                  {type ||
+                                    t('datastreamMetadata.unknownFunction')}
+                                </SelectItem>,
+                              ]),
+                          ...Object.keys(constraintDefaults).map((kind) => (
+                            <SelectItem key={kind}>
+                              {t(`datastreamMetadata.functions.${kind}.name`)}
+                            </SelectItem>
+                          )),
+                        ]}
+                      </Select>
+                      {guided && (
+                        <InfoHint
+                          title={t(`datastreamMetadata.functions.${type}.name`)}
+                        >
+                          {t(`datastreamMetadata.functions.${type}.hint`)}
+                        </InfoHint>
+                      )}
+                      {guided && saqcParameters[type].includes('center') && (
+                        <Checkbox
+                          size="sm"
+                          className="ml-2"
+                          classNames={{ label: 'text-xs text-default-600' }}
+                          // Absent means the backend default: centered.
+                          isSelected={
+                            (constraint as Record<string, unknown>).center !==
+                            false
+                          }
+                          onValueChange={(value) =>
+                            update(index, 'center', value)
+                          }
+                        >
+                          {t('datastreamMetadata.centered')}
+                        </Checkbox>
+                      )}
+                      <div className="ml-auto flex items-center">
+                        <DeleteButton
+                          label={t('datastreamMetadata.removeCheck', {
+                            slot: index + 1,
+                          })}
+                          onClick={() =>
+                            save(constraints.filter((_, i) => i !== index))
+                          }
+                        />
+                      </div>
+                    </div>
+                    {guided ? (
+                      <div className="mt-2 grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2">
+                        {saqcParameters[type]
+                          .filter((key) => key !== 'center')
+                          .map((key) => {
+                            const value = (
+                              constraint as Record<string, unknown>
+                            )[key]
+                            return key === 'method' ? (
+                              <Select
+                                key={key}
+                                {...selectProps}
+                                labelPlacement="outside"
+                                label={label(key)}
+                                placeholder={t(
+                                  'datastreamMetadata.methods.standard'
+                                )}
+                                selectedKeys={value ? [String(value)] : []}
+                                onChange={(event) =>
+                                  update(
+                                    index,
+                                    key,
+                                    event.target.value || undefined
+                                  )
+                                }
+                              >
+                                {['standard', 'modified'].map((method) => (
+                                  <SelectItem key={method}>
+                                    {t(`datastreamMetadata.methods.${method}`)}
+                                  </SelectItem>
+                                ))}
+                              </Select>
+                            ) : (
+                              <Input
+                                key={key}
+                                size="sm"
+                                variant="flat"
+                                radius="sm"
+                                labelPlacement="outside"
+                                classNames={fieldClassNames}
+                                label={label(key)}
+                                type={key === 'window' ? 'text' : 'number'}
+                                step={
+                                  ['min_periods', 'min_residuals'].includes(key)
+                                    ? '1'
+                                    : 'any'
+                                }
+                                placeholder={
+                                  PLACEHOLDERS[key] ??
+                                  t('datastreamMetadata.noValue')
+                                }
+                                isInvalid={slotIssue?.parameter === key}
+                                value={value == null ? '' : String(value)}
+                                onChange={(event) => {
+                                  const text = event.target.value
+                                  update(
+                                    index,
+                                    key,
+                                    text === ''
+                                      ? undefined
+                                      : key === 'window' ||
+                                          !Number.isFinite(Number(text))
+                                        ? // Kept as text (e.g. 1e999): validation names it.
+                                          text
+                                        : Number(text)
+                                  )
+                                }}
+                              />
+                            )
+                          })}
+                      </div>
+                    ) : (
+                      <div className="mt-2 space-y-1">
+                        <p className="text-default-500">
+                          {t('datastreamMetadata.preserved')}
+                        </p>
+                        <pre className="overflow-auto whitespace-pre-wrap break-words rounded-small bg-default-50 p-2 font-mono text-[11px]">
+                          {JSON.stringify(entry, null, 2)}
+                        </pre>
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ol>
           )}
         </section>
       )}
-      {issue && (
-        <p role="alert" className="text-sm text-danger">
-          {t(`datastreamMetadata.validation.${issue.code}`, issue)}
+
+      {issue && part !== 'timing' && (
+        <p role="alert" className="text-danger">
+          {t(`datastreamMetadata.validation.${issue.code}`, {
+            ...issue,
+            parameter: issue.parameter ? label(issue.parameter) : '',
+          })}
         </p>
       )}
     </div>

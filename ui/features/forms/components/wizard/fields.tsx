@@ -2,32 +2,29 @@
 
 import MapComponent from '@/features/map/components/LeafletMiniMap'
 import { Autocomplete, AutocompleteItem } from '@heroui/autocomplete'
-import { Button } from '@heroui/button'
 import { Input, Textarea } from '@heroui/input'
-import { Tooltip } from '@heroui/tooltip'
-import type { ComponentType, ReactNode } from 'react'
+import { type ComponentType, Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
   DatastreamIcon,
   DefinitionIcon,
-  DeleteIcon,
   DescriptionIcon,
   EncodingTypeIcon,
-  KeyIcon,
   LocationIcon,
   MetadataIcon,
   NameIcon,
   ObservationTypeIcon,
   ObservedPropertyIcon,
-  PlusIcon,
   SensorIcon,
   ThingIcon,
 } from '@/components/icons'
 
 import { siteConfig } from '@/config/site'
 
+import DatastreamPropertiesEditor from './DatastreamPropertiesEditor'
 import { formatLonLat } from './coordinates'
+import { AddButton, DeleteButton, fieldClassNames } from './primitives'
 import {
   type DatastreamFormData,
   type EntityKey,
@@ -41,6 +38,8 @@ import {
   type ThingFormData,
   createEmptyKeyValue,
 } from './types'
+
+import { managedProperties } from '../../lib/datastreamMetadata'
 
 function FormIcon({
   icon: Icon,
@@ -79,11 +78,13 @@ function TextField({
     <Input
       isClearable
       label={label}
-      labelPlacement="inside"
+      labelPlacement="outside"
       value={value}
       onValueChange={onValueChange}
-      placeholder={placeholder}
-      variant="underlined"
+      // A placeholder keeps HeroUI's label above the field.
+      placeholder={placeholder ?? ' '}
+      variant="flat"
+      classNames={fieldClassNames}
       radius="sm"
       isRequired={required}
       startContent={icon}
@@ -99,6 +100,8 @@ function TextAreaField({
   placeholder,
   icon,
   required = false,
+  minRows = 3,
+  fill = false,
 }: {
   label: string
   value: string
@@ -106,17 +109,33 @@ function TextAreaField({
   placeholder?: string
   icon?: ReactNode
   required?: boolean
+  minRows?: number
+  /** Stretch to the height of its grid row. */
+  fill?: boolean
 }) {
   return (
     <Textarea
       label={label}
-      labelPlacement="inside"
+      labelPlacement="outside"
       value={value}
       onValueChange={onValueChange}
-      placeholder={placeholder}
-      variant="underlined"
+      // A placeholder keeps HeroUI's label above the field.
+      placeholder={placeholder ?? ' '}
+      variant="flat"
+      classNames={
+        fill
+          ? {
+              ...fieldClassNames,
+              base: 'h-full',
+              mainWrapper: 'flex-1',
+              inputWrapper: `${fieldClassNames.inputWrapper} !h-full flex-1`,
+              input: `${fieldClassNames.input} !h-full`,
+            }
+          : fieldClassNames
+      }
+      disableAutosize={fill}
       radius="sm"
-      minRows={3}
+      minRows={minRows}
       isRequired={required}
       startContent={icon}
       size="sm"
@@ -148,90 +167,134 @@ function KeyValueListField({
   required?: boolean
 }) {
   const { t } = useTranslation()
-  const hasValidItems = items.some(
-    (item) => item.key.trim().length > 0 && item.value.trim().length > 0
-  )
-
-  const updateItem = (
-    index: number,
-    field: keyof KeyValueItem,
-    value: string
-  ) => {
+  const updateItem = (index: number, field: 'key' | 'value', value: string) =>
     onChange(
       items.map((item, itemIndex) =>
         itemIndex === index ? { ...item, [field]: value } : item
       )
     )
-  }
-
-  const addItem = () => {
-    onChange([...items, createEmptyKeyValue()])
-  }
-
-  const removeItem = (index: number) => {
-    onChange(items.filter((_, itemIndex) => itemIndex !== index))
-  }
 
   const content = (
-    <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="text-sm font-medium">
-          {showLabel ? label : <span />}
-        </div>
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm font-medium">
+          {showLabel ? label : null}
+          {required && showLabel ? (
+            <span className="text-danger"> *</span>
+          ) : null}
+        </span>
         {showAddButton ? (
-          <Tooltip content={t('general.new')}>
-            <Button
-              isIconOnly
-              size="sm"
-              variant="flat"
-              onPress={addItem}
-              aria-label={addLabel ?? t('general.new')}
-            >
-              <PlusIcon size={16} />
-            </Button>
-          </Tooltip>
+          <AddButton
+            label={addLabel ?? t('general.add_property')}
+            onClick={() => onChange([...items, createEmptyKeyValue()])}
+          />
         ) : null}
       </div>
-      <div className="space-y-3">
-        {items.map((item, index) => (
-          <div key={index} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-            <TextField
-              required={required}
-              label={keyLabel}
-              value={item.key}
-              onValueChange={(value) => updateItem(index, 'key', value)}
-              icon={<FormIcon icon={KeyIcon} />}
-            />
-            <TextField
-              required={required}
-              label={valueLabel}
-              value={item.value}
-              onValueChange={(value) => updateItem(index, 'value', value)}
-              icon={<FormIcon icon={NameIcon} />}
-            />
-            <div className="flex items-end">
-              <Tooltip color="danger" content={t('general.delete')}>
-                <Button
-                  isIconOnly
-                  variant="light"
-                  color="danger"
-                  onPress={() => removeItem(index)}
-                  aria-label={t('general.delete')}
-                >
-                  <DeleteIcon size={16} />
-                </Button>
-              </Tooltip>
-            </div>
-          </div>
-        ))}
-      </div>
-    </>
+      {items.length > 0 ? (
+        <div className="grid grid-cols-[minmax(6rem,11rem)_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 text-xs">
+          <span className="text-default-500">{keyLabel}</span>
+          <span className="text-default-500">{valueLabel}</span>
+          <span />
+          {items.map((item, index) => (
+            <Fragment key={index}>
+              <Input
+                size="sm"
+                variant="flat"
+                radius="sm"
+                classNames={fieldClassNames}
+                aria-label={keyLabel}
+                isRequired={required}
+                value={item.key}
+                onChange={(event) =>
+                  updateItem(index, 'key', event.target.value)
+                }
+              />
+              <Input
+                size="sm"
+                variant="flat"
+                radius="sm"
+                // JSON values (objects, numbers) read better in monospace.
+                classNames={{
+                  ...fieldClassNames,
+                  input: `${fieldClassNames.input} ${item.valueType === 'json' ? 'font-mono' : ''}`,
+                }}
+                aria-label={valueLabel}
+                isRequired={required}
+                value={item.value}
+                onChange={(event) =>
+                  updateItem(index, 'value', event.target.value)
+                }
+              />
+              <DeleteButton
+                label={t('general.delete')}
+                onClick={() =>
+                  onChange(items.filter((_, itemIndex) => itemIndex !== index))
+                }
+              />
+            </Fragment>
+          ))}
+        </div>
+      ) : null}
+    </div>
   )
 
   return framed ? (
-    <div className="rounded-2xl border border-default-200 p-4">{content}</div>
+    <div className="rounded-medium border border-default-200 p-3">
+      {content}
+    </div>
   ) : (
-    <div>{content}</div>
+    content
+  )
+}
+
+const UOM_FIELDS = ['name', 'symbol', 'definition'] as const
+
+/** The three SensorThings UoM members; other keys are kept untouched. */
+function UnitOfMeasurementField({
+  items,
+  onChange,
+}: {
+  items: KeyValueItem[]
+  onChange: (items: KeyValueItem[]) => void
+}) {
+  const { t } = useTranslation()
+  const value = (key: string) =>
+    items.find((item) => item.key.trim() === key)?.value ?? ''
+  const set = (key: string, next: string) =>
+    onChange(
+      items.some((item) => item.key.trim() === key)
+        ? items.map((item) =>
+            item.key.trim() === key ? { ...item, value: next } : item
+          )
+        : [...items, { ...createEmptyKeyValue(), key, value: next }]
+    )
+
+  return (
+    <section className="space-y-2 rounded-medium border border-default-200 p-3 text-xs">
+      <h3 className="text-sm font-medium">
+        {t('datastreams.unit_of_measurement')}
+        <span className="text-danger"> *</span>
+      </h3>
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,2fr)]">
+        {UOM_FIELDS.map((key) => (
+          <Input
+            key={key}
+            size="sm"
+            variant="flat"
+            radius="sm"
+            labelPlacement="outside"
+            classNames={fieldClassNames}
+            label={t(`datastreams.unit_of_measurement_${key}`)}
+            value={value(key)}
+            placeholder={t(
+              `datastreams.unit_of_measurement_${key}_placeholder`
+            )}
+            isRequired={key !== 'definition'}
+            onChange={(event) => set(key, event.target.value)}
+          />
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -265,7 +328,7 @@ export function ExistingEntitySelect({
 
   if (options.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-default-300 p-4 text-sm text-default-500">
+      <div className="rounded-medium border border-dashed border-default-300 p-3 text-xs text-default-500">
         {emptyText}
       </div>
     )
@@ -274,9 +337,10 @@ export function ExistingEntitySelect({
   return (
     <Autocomplete
       label={label}
-      labelPlacement="inside"
+      labelPlacement="outside"
       placeholder={placeholder}
-      variant="underlined"
+      variant="flat"
+      inputProps={{ classNames: fieldClassNames }}
       radius="sm"
       size="sm"
       isRequired={required}
@@ -300,6 +364,23 @@ export function ExistingEntitySelect({
         </AutocompleteItem>
       )}
     </Autocomplete>
+  )
+}
+
+/** Short fields stacked on the left, the description filling the right. */
+function MainFields({
+  children,
+  description,
+}: {
+  children: ReactNode
+  description: ReactNode
+}) {
+  return (
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
+      {/* gap, not space-y: HeroUI's outside-label margin would override it. */}
+      <div className="flex min-w-0 flex-col gap-2">{children}</div>
+      {description}
+    </div>
   )
 }
 
@@ -338,7 +419,19 @@ export function EntityFields({
     <div className="space-y-4">
       {entity === 'thing' ? (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
+          <MainFields
+            description={
+              <TextAreaField
+                label={t('things.description')}
+                value={currentThing?.description ?? ''}
+                onValueChange={(value) => updateField('description', value)}
+                placeholder={t('things.description_placeholder')}
+                icon={<FormIcon icon={DescriptionIcon} />}
+                required
+                fill
+              />
+            }
+          >
             <TextField
               label={t('things.name')}
               value={currentThing?.name ?? ''}
@@ -364,29 +457,32 @@ export function EntityFields({
                 )}
               />
             ) : null}
-          </div>
-          <TextAreaField
-            label={t('things.description')}
-            value={currentThing?.description ?? ''}
-            onValueChange={(value) => updateField('description', value)}
-            placeholder={t('things.description_placeholder')}
-            icon={<FormIcon icon={DescriptionIcon} />}
-            required
-          />
+          </MainFields>
           <KeyValueListField
             label={t('things.properties')}
             items={currentThing?.properties ?? []}
             onChange={(items) => updateField('properties', items)}
             keyLabel={t('things.propertiesKey')}
             valueLabel={t('things.propertiesValue')}
-            addLabel={t('wizard.add_json_entry', 'Add entry')}
           />
         </>
       ) : null}
 
       {entity === 'location' ? (
         <>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <MainFields
+            description={
+              <TextAreaField
+                label={t('locations.description')}
+                value={currentLocation?.description ?? ''}
+                onValueChange={(value) => updateField('description', value)}
+                placeholder={t('locations.description_placeholder')}
+                icon={<FormIcon icon={DescriptionIcon} />}
+                required
+                fill
+              />
+            }
+          >
             <TextField
               label={t('locations.name')}
               value={currentLocation?.name ?? ''}
@@ -411,15 +507,15 @@ export function EntityFields({
               icon={<FormIcon icon={LocationIcon} />}
               required
             />
+          </MainFields>
+          <div className="overflow-hidden rounded-medium border border-default-200">
+            <MapComponent
+              coordinates={currentLocation?.location}
+              onCenterChange={(coords) => {
+                updateField('location', formatLonLat(coords.lng, coords.lat))
+              }}
+            />
           </div>
-          <TextAreaField
-            label={t('locations.description')}
-            value={currentLocation?.description ?? ''}
-            onValueChange={(value) => updateField('description', value)}
-            placeholder={t('locations.description_placeholder')}
-            icon={<FormIcon icon={DescriptionIcon} />}
-            required
-          />
           <KeyValueListField
             label={t('locations.properties')}
             items={currentLocation?.properties ?? []}
@@ -428,20 +524,24 @@ export function EntityFields({
             valueLabel={t('locations.propertiesValue')}
             required
           />
-          <div className="overflow-hidden rounded-2xl border border-default-200">
-            <MapComponent
-              coordinates={currentLocation?.location}
-              onCenterChange={(coords) => {
-                updateField('location', formatLonLat(coords.lng, coords.lat))
-              }}
-            />
-          </div>
         </>
       ) : null}
 
       {entity === 'sensor' ? (
         <>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <MainFields
+            description={
+              <TextAreaField
+                label={t('sensors.description')}
+                value={currentSensor?.description ?? ''}
+                onValueChange={(value) => updateField('description', value)}
+                placeholder={t('sensors.description_placeholder')}
+                icon={<FormIcon icon={DescriptionIcon} />}
+                required
+                fill
+              />
+            }
+          >
             <TextField
               label={t('sensors.name')}
               value={currentSensor?.name ?? ''}
@@ -466,15 +566,7 @@ export function EntityFields({
               icon={<FormIcon icon={MetadataIcon} />}
               required
             />
-          </div>
-          <TextAreaField
-            label={t('sensors.description')}
-            value={currentSensor?.description ?? ''}
-            onValueChange={(value) => updateField('description', value)}
-            placeholder={t('sensors.description_placeholder')}
-            icon={<FormIcon icon={DescriptionIcon} />}
-            required
-          />
+          </MainFields>
           <KeyValueListField
             label={t('sensors.properties')}
             items={currentSensor?.properties ?? []}
@@ -487,7 +579,19 @@ export function EntityFields({
 
       {entity === 'observedProperty' ? (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
+          <MainFields
+            description={
+              <TextAreaField
+                label={t('observedProperties.description')}
+                value={currentObservedProperty?.description ?? ''}
+                onValueChange={(value) => updateField('description', value)}
+                placeholder={t('observedProperties.description_placeholder')}
+                icon={<FormIcon icon={DescriptionIcon} />}
+                required
+                fill
+              />
+            }
+          >
             <TextField
               label={t('observedProperties.name')}
               value={currentObservedProperty?.name ?? ''}
@@ -504,15 +608,7 @@ export function EntityFields({
               icon={<FormIcon icon={DefinitionIcon} />}
               required
             />
-          </div>
-          <TextAreaField
-            label={t('observedProperties.description')}
-            value={currentObservedProperty?.description ?? ''}
-            onValueChange={(value) => updateField('description', value)}
-            placeholder={t('observedProperties.description_placeholder')}
-            icon={<FormIcon icon={DescriptionIcon} />}
-            required
-          />
+          </MainFields>
           <KeyValueListField
             label={t('observedProperties.properties')}
             items={currentObservedProperty?.properties ?? []}
@@ -525,7 +621,19 @@ export function EntityFields({
 
       {entity === 'datastream' ? (
         <>
-          <div className="grid gap-3 md:grid-cols-2">
+          <MainFields
+            description={
+              <TextAreaField
+                label={t('datastreams.description')}
+                value={currentDatastream?.description ?? ''}
+                onValueChange={(value) => updateField('description', value)}
+                placeholder={t('datastreams.description_placeholder')}
+                icon={<FormIcon icon={DescriptionIcon} />}
+                required
+                fill
+              />
+            }
+          >
             <TextField
               label={t('datastreams.name')}
               value={currentDatastream?.name ?? ''}
@@ -542,36 +650,46 @@ export function EntityFields({
               icon={<FormIcon icon={ObservationTypeIcon} />}
               required
             />
-          </div>
-          <TextAreaField
-            label={t('datastreams.description')}
-            value={currentDatastream?.description ?? ''}
-            onValueChange={(value) => updateField('description', value)}
-            placeholder={t('datastreams.description_placeholder')}
-            icon={<FormIcon icon={DescriptionIcon} />}
-            required
+          </MainFields>
+          <UnitOfMeasurementField
+            items={currentDatastream?.unitOfMeasurement ?? []}
+            onChange={(items) => updateField('unitOfMeasurement', items)}
           />
-          <div className="rounded-2xl border border-default-200 p-4">
-            <div className="space-y-6">
-              <KeyValueListField
-                label={t('datastreams.unit_of_measurement')}
-                items={currentDatastream?.unitOfMeasurement ?? []}
-                onChange={(items) => updateField('unitOfMeasurement', items)}
-                keyLabel={t('general.property_key')}
-                valueLabel={t('general.property_value')}
-                framed={false}
-                required
-              />
-              <KeyValueListField
-                label={t('datastreams.properties')}
-                items={currentDatastream?.properties ?? []}
-                onChange={(items) => updateField('properties', items)}
-                keyLabel={t('datastreams.propertiesKey')}
-                valueLabel={t('datastreams.propertiesValue')}
-                framed={false}
-              />
-            </div>
-          </div>
+          {/* Everything below is stored in the datastream's properties JSON. */}
+          <section className="min-w-0 space-y-4 rounded-medium border border-default-200 p-3">
+            <h3 className="text-sm font-semibold">
+              {t('datastreams.properties')}
+            </h3>
+            <DatastreamPropertiesEditor
+              part="timing"
+              items={currentDatastream?.properties ?? []}
+              onChange={(items) => updateField('properties', items)}
+            />
+            <DatastreamPropertiesEditor
+              part="checks"
+              items={currentDatastream?.properties ?? []}
+              stored={currentDatastream?.storedConstraints}
+              onChange={(items) => updateField('properties', items)}
+            />
+            {/* Free properties: everything the guided editor does not own. */}
+            <KeyValueListField
+              label={t('datastreamMetadata.otherProperties')}
+              items={(currentDatastream?.properties ?? []).filter(
+                (item) => !managedProperties.includes(item.key.trim())
+              )}
+              onChange={(items) =>
+                updateField('properties', [
+                  ...(currentDatastream?.properties ?? []).filter((item) =>
+                    managedProperties.includes(item.key.trim())
+                  ),
+                  ...items,
+                ])
+              }
+              keyLabel={t('datastreams.propertiesKey')}
+              valueLabel={t('datastreams.propertiesValue')}
+              framed={false}
+            />
+          </section>
           {showSingleAssociations ? (
             <div
               className={`grid gap-4 lg:grid-cols-2 ${

@@ -27,7 +27,10 @@ import {
   readDataSourcesConfigFile,
 } from '@/server/data-sources/config'
 
-import { readThingsWithDatastreams } from '@/lib/sensorThingsPagination'
+import {
+  readCollection,
+  readThingsWithDatastreams,
+} from '@/lib/sensorThingsPagination'
 
 type SourceMeta = {
   __sourceId: string
@@ -71,15 +74,15 @@ async function fetchSourceCollection(
   token: string | null
 ): Promise<Array<Record<string, unknown>>> {
   try {
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: withAuthHeaders(token),
-      cache: 'no-store',
+    return await readCollection<Record<string, unknown>>(url, async (page) => {
+      const response = await fetch(page, {
+        method: 'GET',
+        headers: withAuthHeaders(token),
+        cache: 'no-store',
+      })
+      if (!response.ok) throw new Error(`${response.status}`)
+      return response.json()
     })
-
-    if (!response.ok) return []
-    const data = await response.json().catch(() => null)
-    return Array.isArray(data?.value) ? data.value : []
   } catch {
     return []
   }

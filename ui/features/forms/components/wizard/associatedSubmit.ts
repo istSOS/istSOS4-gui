@@ -1,11 +1,13 @@
-import { siteConfig } from '@/config/site'
 import {
   type CreateDatastreamPayload,
   type UpdateDatastreamPayload,
   createDatastream,
   updateDatastream,
 } from '@/services/datastreams'
-import { type CreateLocationPayload, createLocation } from '@/services/locations'
+import {
+  type CreateLocationPayload,
+  createLocation,
+} from '@/services/locations'
 import {
   type CreateObservedPropertyPayload,
   createObservedProperty,
@@ -18,9 +20,13 @@ import {
   updateThing,
 } from '@/services/things'
 
-import { AssociatedDraft, EntityKey } from './types'
+import { siteConfig } from '@/config/site'
+
 import { parseCreatedEntityId, toEntityReferenceId } from './formModalUtils'
+import { AssociatedDraft, EntityKey } from './types'
 import { normalizeEntityPayload } from './utils'
+
+import { serializeDatastreamProperties } from '../../lib/datastreamMetadata'
 
 export async function executeAssociatedSubmitFlow({
   associatedDraft,
@@ -33,6 +39,11 @@ export async function executeAssociatedSubmitFlow({
   requestToken?: string | null
   selectedEndpoint: string
 }) {
+  // Throws on invalid metadata before any write, so no half-created set.
+  if (associatedDraft.datastream.source === 'new')
+    serializeDatastreamProperties(
+      associatedDraft.datastream.formData.properties
+    )
   const ids: Record<EntityKey, string> = {
     thing:
       associatedDraft.thing.source === 'existing'
@@ -142,7 +153,9 @@ export async function executeAssociatedSubmitFlow({
     }
     const mergedPayload = {
       ...payload,
-      ...(ids.thing ? { Thing: { '@iot.id': toEntityReferenceId(ids.thing) } } : {}),
+      ...(ids.thing
+        ? { Thing: { '@iot.id': toEntityReferenceId(ids.thing) } }
+        : {}),
       ...(ids.sensor
         ? { Sensor: { '@iot.id': toEntityReferenceId(ids.sensor) } }
         : {}),
@@ -164,8 +177,10 @@ export async function executeAssociatedSubmitFlow({
     ids.datastream = id
   } else if (ids.datastream) {
     const patchPayload: Record<string, unknown> = {}
-    if (ids.thing) patchPayload.Thing = { '@iot.id': toEntityReferenceId(ids.thing) }
-    if (ids.sensor) patchPayload.Sensor = { '@iot.id': toEntityReferenceId(ids.sensor) }
+    if (ids.thing)
+      patchPayload.Thing = { '@iot.id': toEntityReferenceId(ids.thing) }
+    if (ids.sensor)
+      patchPayload.Sensor = { '@iot.id': toEntityReferenceId(ids.sensor) }
     if (ids.observedProperty) {
       patchPayload.ObservedProperty = {
         '@iot.id': toEntityReferenceId(ids.observedProperty),

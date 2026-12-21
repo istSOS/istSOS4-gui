@@ -1,3 +1,15 @@
+import {
+  Datastream,
+  EntityRef,
+  LocationRef,
+  ObservedPropertyRef,
+  SensorRef,
+  Thing,
+} from '@/types/domain'
+
+import { siteConfig } from '@/config/site'
+
+import { parseLonLatString } from './coordinates'
 import type {
   AssociatedDraft,
   DatastreamFormData,
@@ -11,10 +23,8 @@ import type {
   SensorFormData,
   ThingFormData,
 } from './types'
-import { parseLonLatString } from './coordinates'
-import { Datastream, EntityRef, LocationRef, ObservedPropertyRef, SensorRef, Thing } from '@/types/domain'
 
-import { siteConfig } from '@/config/site'
+import { serializeDatastreamProperties } from '../../lib/datastreamMetadata'
 
 export type ExistingEntities = {
   things: Thing[]
@@ -25,12 +35,25 @@ export type ExistingEntities = {
   networks: EntityRef[]
 }
 
-export type ExistingOptionsMap = Record<ExistingEntitySelectKey, ExistingOption[]>
+export type ExistingOptionsMap = Record<
+  ExistingEntitySelectKey,
+  ExistingOption[]
+>
+
+// JSON items go back as their type; text that no longer parses stays text.
+function typedValue(item: KeyValueItem): unknown {
+  if (item.valueType !== 'json') return item.value
+  try {
+    return JSON.parse(item.value)
+  } catch {
+    return item.value
+  }
+}
 
 function toPropertiesObject(items: KeyValueItem[]) {
   const entries = items
     .filter((item) => item.key.trim().length > 0)
-    .map((item) => [item.key, item.value] as const)
+    .map((item) => [item.key, typedValue(item)] as const)
 
   return entries.length > 0 ? Object.fromEntries(entries) : undefined
 }
@@ -114,10 +137,7 @@ function getLocationDescription(
     }
 
     const raw = rawLocation as { latitude?: unknown; longitude?: unknown }
-    if (
-      typeof raw.latitude === 'number' &&
-      typeof raw.longitude === 'number'
-    ) {
+    if (typeof raw.latitude === 'number' && typeof raw.longitude === 'number') {
       return `${raw.latitude}, ${raw.longitude}`
     }
   }
@@ -137,8 +157,14 @@ function uniqueOptions(options: ExistingOption[]) {
 export function buildExistingOptions(
   entities: ExistingEntities
 ): ExistingOptionsMap {
-  const { things, locations, sensors, observedProperties, datastreams, networks } =
-    entities
+  const {
+    things,
+    locations,
+    sensors,
+    observedProperties,
+    datastreams,
+    networks,
+  } = entities
 
   const thingOptions = uniqueOptions(
     things.map((thing, index) => ({
@@ -226,7 +252,8 @@ export function normalizeEntityPayload(
     case 'location': {
       const current = formData as LocationFormData
       const properties = toPropertiesObject(current.properties)
-      const encodingType = current.encodingType.trim() || 'application/vnd.geo+json'
+      const encodingType =
+        current.encodingType.trim() || 'application/vnd.geo+json'
       return {
         name: current.name,
         description: current.description,
@@ -258,7 +285,13 @@ export function normalizeEntityPayload(
     }
     case 'datastream': {
       const current = formData as DatastreamFormData
-      const properties = toPropertiesObject(current.properties)
+      // Typed and validated (constraints stay an array); FormModal checks
+      // metadataIssue first, so this does not throw on submit.
+      const serialized = serializeDatastreamProperties(
+        current.properties,
+        current.storedConstraints
+      )
+      const properties = Object.keys(serialized).length ? serialized : undefined
       const unitOfMeasurement = toPropertiesObject(current.unitOfMeasurement)
       const thingId = toEntityReferenceId(current.thingId)
       const sensorId = toEntityReferenceId(current.sensorId)

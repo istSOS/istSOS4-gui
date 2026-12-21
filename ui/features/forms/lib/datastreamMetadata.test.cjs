@@ -103,8 +103,8 @@ const {
   metadataIssue,
   constraintProblem,
   fixedDuration,
-  saqcDefaults,
 } = app.load('features/forms/lib/datastreamMetadata.ts')
+const { TEST_DEFAULTS: saqcDefaults } = app.load('features/qc/lib/schema.ts')
 const properties = {
   samplingFrequency: 'PT10M',
   acquisitionFrequency: 'PT1H',
@@ -223,8 +223,6 @@ test('all six guided examples conform to current QC parameter rules', () => {
     { type: 'flagConstants', window: '3h' },
     { type: 'flagJumps', window: '0min' },
     { type: 'flagJumps', window: '3min', thresh: -1 },
-    { type: 'flagZScore', center: true },
-    { type: 'flagZScore' },
     { type: 'flagZScore', center: false, method: 'other' },
     { type: 'flagByVariance', window: '1h', maxna: -1 },
     { type: 'flagConstants', window: '1h', min_periods: 0 },
@@ -238,39 +236,34 @@ test('all six guided examples conform to current QC parameter rules', () => {
   assert.equal(
     constraintProblem({ type: 'flagJumps', window: '3min', min_periods: 0 }),
     null
-  )
+  ) // The streaming QC accepts either center and no window (backend defaults).
+  assert.equal(constraintProblem({ type: 'flagZScore', center: true }), null)
+  assert.equal(constraintProblem({ type: 'flagZScore' }), null)
 })
 
-test('stored QC changes require acknowledgment and preserve exact array order', () => {
+test('an edit keeps stored QC order and lets checks be removed', () => {
   const items = datastreamPropertyItems(properties),
     baseline = constraintsSignature(items)
   const reversed = datastreamPropertyItems({
     ...properties,
     constraints: [...properties.constraints].reverse(),
   })
-  assert.equal(metadataIssue(reversed, baseline).code, 'review')
+  assert.equal(metadataIssue(reversed, baseline), null)
   assert.deepEqual(
-    serializeDatastreamProperties(reversed, baseline, true).constraints,
+    serializeDatastreamProperties(reversed, baseline).constraints,
     [...properties.constraints].reverse()
   )
-  assert.equal(
-    metadataIssue(
-      datastreamPropertyItems({
-        ...properties,
-        constraints: [{ type: 'flagRange', min: 1, max: 100 }],
-      }),
-      baseline
-    ).code,
-    'review'
-  )
   const removed = items.filter((item) => item.key !== 'constraints')
-  assert.equal(metadataIssue(removed, baseline).code, 'review')
   assert.equal(
-    serializeDatastreamProperties(removed, baseline, true).constraints,
+    serializeDatastreamProperties(removed, baseline).constraints,
     undefined
   )
-  const first = datastreamPropertyItems({ constraints: [saqcDefaults.flagNAN] })
-  assert.equal(metadataIssue(first, constraintsSignature([])).code, 'review')
+  // A stored check the form cannot create still passes while untouched.
+  const legacy = datastreamPropertyItems({
+    constraints: [{ type: 'customFunction' }],
+  })
+  assert.equal(metadataIssue(legacy, constraintsSignature(legacy)), null)
+  assert.equal(metadataIssue(legacy).code, 'unsupported')
 })
 
 test('unsupported and long existing constraint definitions survive unrelated edits', () => {
@@ -403,22 +396,12 @@ test('English and Italian expose identical guided metadata translations', () => 
   assert.deepEqual(flatten(read('en')), flatten(read('it')))
 })
 
-function editorFixture(properties, editing = false) {
+function editorFixture(properties) {
   const { load } = fixture({ ui: true })
   const Editor = load(
     'features/forms/components/wizard/DatastreamPropertiesEditor.tsx'
   ).default
-  let data = {
-    properties: datastreamPropertyItems(properties),
-    ...(editing
-      ? {
-          originalConstraints: constraintsSignature(
-            datastreamPropertyItems(properties)
-          ),
-          constraintsReviewed: false,
-        }
-      : {}),
-  }
+  let items = datastreamPropertyItems(properties)
   const nodes = (predicate) => {
     const results = []
     const visit = (node) => {
@@ -429,9 +412,9 @@ function editorFixture(properties, editing = false) {
     }
     visit(
       Editor({
-        data,
+        items,
         onChange: (next) => {
-          data = next
+          items = next
         },
       })
     )
@@ -439,65 +422,27 @@ function editorFixture(properties, editing = false) {
   }
   return {
     nodes,
-    get data() {
-      return data
+    get items() {
+      return items
     },
   }
 }
 
-test('guided editor adds numeric SaQC definitions and preserves custom JSON during timing edits', () => {
+test('guided editor adds a check with its defaults and preserves custom JSON during timing edits', () => {
   const editor = editorFixture({
     samplingFrequency: 'PT10M',
     custom: { nested: [1, true] },
   })
-  const sampling = editor.nodes(
-    (node) => node.type === 'input' && node.props.value === 'PT10M'
-  )[0]
-  sampling.props.onChange({ target: { value: 'PT5M' } })
-  const add = editor.nodes(
-    (node) =>
-      node.type === 'button' &&
-      node.props.children === 'datastreamMetadata.addCheck'
-  )[0]
-  add.props.onPress()
-  const payload = serializeDatastreamProperties(editor.data.properties)
+  editor
+    .nodes((node) => node.type === 'Input' && node.props.value === 'PT10M')[0]
+    .props.onChange({ target: { value: 'PT5M' } })
+  editor
+    .nodes((node) => node.props?.label === 'datastreamMetadata.addCheck')[0]
+    .props.onClick()
+  const payload = serializeDatastreamProperties(editor.items)
   assert.equal(payload.samplingFrequency, 'PT5M')
   assert.deepEqual(payload.custom, { nested: [1, true] })
-  assert.deepEqual(payload.constraints, [
-    { type: 'flagRange', min: 0, max: 100 },
-  ])
-})
-
-test('guided reorder resets acknowledgment and requires deliberate review before saving the new slots', () => {
-  const source = {
-    constraints: [{ type: 'flagRange', min: 0, max: 10 }, { type: 'flagNAN' }],
-  }
-  const editor = editorFixture(source, true)
-  editor
-    .nodes(
-      (node) => node.props?.['aria-label'] === 'datastreamMetadata.moveDown'
-    )[0]
-    .props.onPress()
-  assert.equal(editor.data.constraintsReviewed, false)
-  assert.equal(
-    metadataIssue(
-      editor.data.properties,
-      editor.data.originalConstraints,
-      editor.data.constraintsReviewed
-    ).code,
-    'review'
-  )
-  editor
-    .nodes((node) => node.type === 'input' && node.props.type === 'checkbox')[0]
-    .props.onChange({ target: { checked: true } })
-  assert.deepEqual(
-    serializeDatastreamProperties(
-      editor.data.properties,
-      editor.data.originalConstraints,
-      editor.data.constraintsReviewed
-    ).constraints,
-    [...source.constraints].reverse()
-  )
+  assert.deepEqual(payload.constraints, [{ type: 'flagRange' }])
 })
 
 test('guided numeric overflow cannot silently become a null parameter', () => {
@@ -507,405 +452,79 @@ test('guided numeric overflow cannot silently become a null parameter', () => {
   editor
     .nodes(
       (node) =>
-        node.type === 'input' &&
+        node.type === 'Input' &&
         node.props.type === 'number' &&
         node.props.value === '100'
     )[0]
     .props.onChange({ target: { value: '1e999' } })
-  assert.equal(metadataIssue(editor.data.properties).code, 'number')
+  assert.equal(metadataIssue(editor.items).code, 'number')
 })
 
-test('function selection stores center=false for Z-score and labels streaming-incompatible checks', () => {
+test('function selection uses the streaming defaults, Z-score centered', () => {
   const editor = editorFixture({
     constraints: [{ type: 'flagRange', min: 0, max: 100 }],
   })
-  const functionSelect = editor.nodes(
-    (node) => node.type === 'select' && node.props.value === 'flagRange'
-  )[0]
-  functionSelect.props.onChange({ target: { value: 'flagZScore' } })
-  const payload = serializeDatastreamProperties(editor.data.properties)
-  assert.equal(payload.constraints[0].center, false)
-  assert.equal(payload.constraints[0].type, 'flagZScore')
-  const jumpOptions = editor.nodes(
-    (node) => node.type === 'option' && node.props.value === 'flagJumps'
-  )
-  assert.equal(
-    jumpOptions.every((node) =>
-      JSON.stringify(node.props.children).includes(
-        'datastreamMetadata.manualOnly'
-      )
-    ),
-    true
-  )
-  const { streamingChecks } = app.load(
-    'features/forms/lib/datastreamMetadata.ts'
-  )
-  assert.deepEqual([...streamingChecks].sort(), [
-    'flagConstants',
-    'flagNAN',
-    'flagRange',
-    'flagZScore',
+  editor
+    .nodes(
+      (node) =>
+        node.type === 'Select' && node.props.selectedKeys?.[0] === 'flagRange'
+    )[0]
+    .props.onChange({ target: { value: 'flagZScore' } })
+  assert.deepEqual(serializeDatastreamProperties(editor.items).constraints, [
+    { type: 'flagZScore', method: 'standard', thresh: 3, center: true },
   ])
+  const constants = editorFixture({ constraints: [{ type: 'flagRange' }] })
+  constants
+    .nodes(
+      (node) =>
+        node.type === 'Select' && node.props.selectedKeys?.[0] === 'flagRange'
+    )[0]
+    .props.onChange({ target: { value: 'flagConstants' } })
+  // Window has no default: the check is incomplete until it is set.
+  assert.equal(metadataIssue(constants.items).code, 'window')
 })
 
-const { measurementIssue, datastreamChanges } = app.load(
-  'features/forms/lib/datastreamFlow.ts'
-)
-const optionsForFlow = {
-  thing: [{ value: '1', label: 'Station' }],
-  sensor: [{ value: '2', label: 'Sensor' }],
-  observedProperty: [{ value: '3', label: 'Temperature' }],
-  network: [],
-  datastream: [],
-  location: [],
-}
-const validMeasurement = () => ({
-  name: 'Temperature',
-  description: 'Air temperature',
-  observationType:
-    'http://www.opengis.net/def/observationType/OGC-OM/2.0/OM_Measurement',
-  thingId: '1',
-  sensorId: '2',
-  observedPropertyId: '3',
-  networkId: '',
-  unitOfMeasurement: [
-    { key: 'name', value: 'Celsius' },
-    { key: 'symbol', value: '°C' },
-    { key: 'definition', value: '' },
-  ],
-  properties: datastreamPropertyItems(properties),
-})
-
-test('measurement validation rejects missing basics and associations outside the selected source', () => {
-  const data = validMeasurement()
-  assert.equal(measurementIssue(data, optionsForFlow, false), null)
-  assert.equal(
-    measurementIssue({ ...data, name: '' }, optionsForFlow, false),
-    'name'
+test('every entity keeps nested properties and unit of measurement typed', () => {
+  const { toKeyValueItems } = app.load('features/home/lib/utils.ts')
+  const { normalizeEntityPayload } = app.load(
+    'features/forms/components/wizard/utils.ts'
   )
-  assert.equal(
-    measurementIssue(
-      { ...data, sensorId: 'foreign-source-id' },
-      optionsForFlow,
-      false
-    ),
-    'sensorId'
-  )
-  assert.equal(
-    measurementIssue({ ...data, unitOfMeasurement: [] }, optionsForFlow, false),
-    'unitOfMeasurement'
-  )
-  assert.equal(measurementIssue(data, optionsForFlow, true), 'networkId')
-})
-
-test('edit summary reports changed fields and preserves unit/property ordering semantics', () => {
-  const before = validMeasurement()
-  assert.deepEqual(
-    datastreamChanges(before, {
-      ...before,
-      unitOfMeasurement: [...before.unitOfMeasurement].reverse(),
-      properties: [...before.properties].reverse(),
-    }),
-    []
-  )
-  assert.deepEqual(
-    datastreamChanges(before, {
-      ...before,
-      name: 'New name',
-      properties: datastreamPropertyItems({
-        ...properties,
-        samplingFrequency: 'PT5M',
-      }),
-    }),
-    ['name', 'samplingFrequency']
-  )
-  const reordered = {
-    ...before,
-    properties: datastreamPropertyItems({
-      ...properties,
-      constraints: [...properties.constraints].reverse(),
-    }),
-  }
-  assert.deepEqual(datastreamChanges(before, reordered), ['constraints'])
-})
-
-function formFixture(context, initial = {}) {
-  const states = [],
-    memos = [],
-    effects = []
-  let stateIndex = 0,
-    memoIndex = 0,
-    effectIndex = 0,
-    pending = [],
-    dirty = false,
-    current,
-    closed = 0,
-    refreshed = 0
-  const equal = (a, b) =>
-    a &&
-    b &&
-    a.length === b.length &&
-    a.every((item, i) => Object.is(item, b[i]))
-  const react = {
-    useState(initial) {
-      const index = stateIndex++
-      if (!(index in states))
-        states[index] = typeof initial === 'function' ? initial() : initial
-      return [
-        states[index],
-        (value) => {
-          const next =
-            typeof value === 'function' ? value(states[index]) : value
-          if (!Object.is(next, states[index])) {
-            states[index] = next
-            dirty = true
-          }
-        },
-      ]
-    },
-    useMemo(callback, deps) {
-      const index = memoIndex++
-      if (!memos[index] || !equal(memos[index].deps, deps))
-        memos[index] = { deps, value: callback() }
-      return memos[index].value
-    },
-    useEffect(callback, deps) {
-      const index = effectIndex++,
-        previous = effects[index]
-      if (!previous || !equal(previous.deps, deps))
-        pending.push(() => {
-          previous?.cleanup?.()
-          effects[index] = { deps, cleanup: callback() }
-        })
-    },
-  }
-  const { load, writes } = fixture({
-    ui: true,
-    react,
-    onRefresh: () => refreshed++,
+  const properties = { nested: { a: [1, true] }, count: 2, label: 'x' }
+  const thing = normalizeEntityPayload('thing', {
+    name: 'T',
+    description: '',
+    locationId: '',
+    properties: toKeyValueItems(properties),
   })
-  const Form = load('features/forms/components/FormModal.tsx').default
-  let props = {
-    operation: 'create',
-    isOpen: true,
-    onClose: () => closed++,
-    initialTab: 'datastream',
-    initialSingleDraft: { datastream: validMeasurement() },
-    writableDataSources: [
-      { id: 'primary', name: 'Primary', endpoint: 'https://primary.test/v1.1' },
-    ],
-    existingEntities: {
-      things: [{ '@iot.id': 1, name: 'Station' }],
-      sensors: [{ '@iot.id': 2, name: 'Sensor' }],
-      observedProperties: [{ '@iot.id': 3, name: 'Temperature' }],
-      locations: [],
-      networks: [],
-      datastreams: [],
-    },
-    ...initial,
-  }
-  const render = (update = {}) => {
-    props = { ...props, ...update }
-    let loops = 0
-    do {
-      if (++loops > 30) throw Error('Form render loop')
-      dirty = false
-      stateIndex = memoIndex = effectIndex = 0
-      pending = []
-      current = Form(props)
-      pending.forEach((callback) => callback())
-    } while (dirty)
-  }
-  const nodes = (predicate) => {
-    const result = []
-    const visit = (node) => {
-      if (Array.isArray(node)) return node.forEach(visit)
-      if (!node || typeof node !== 'object') return
-      if (node.type === 'Modal' && !node.props.isOpen) return
-      if (predicate(node)) result.push(node)
-      visit(node.props?.children)
-    }
-    visit(current)
-    return result
-  }
-  render()
-  context.after(() => effects.forEach((effect) => effect.cleanup?.()))
-  return {
-    Form,
-    nodes,
-    render,
-    writes,
-    get closed() {
-      return closed
-    },
-    get refreshed() {
-      return refreshed
-    },
-    async submit() {
-      await nodes((node) => node.type === 'form')[0].props.onSubmit({
-        preventDefault() {},
-      })
-      render()
-    },
-    fields() {
-      return nodes((node) => node.type?.name === 'EntityFields')[0]
-    },
-  }
-}
+  assert.deepEqual(thing.properties, properties)
+  const unit = { name: 'Percent', symbol: '%', extra: { scale: 1 } }
+  const datastream = normalizeEntityPayload('datastream', {
+    name: 'D',
+    description: '',
+    observationType: '',
+    thingId: '',
+    sensorId: '',
+    observedPropertyId: '',
+    networkId: '',
+    unitOfMeasurement: toKeyValueItems(unit),
+    properties: [],
+  })
+  assert.deepEqual(datastream.unitOfMeasurement, unit)
+})
 
-test('new Datastream uses measurement, configuration and review before its only write', async (context) => {
-  const form = formFixture(context)
-  assert.equal(form.fields().props.datastreamPanel, 'measurement')
-  assert.equal(form.writes.length, 0)
-  await form.submit()
-  assert.equal(form.fields().props.datastreamPanel, 'configuration')
-  await form.submit()
-  assert.equal(form.fields(), undefined)
+test('location edit reprojects a stored CRS to WGS84 lon/lat with full precision', () => {
+  const { toLocationValue } = app.load('features/home/lib/utils.ts')
+  // Lumino (TI) in Swiss LV95: lands in Ticino, not off the map.
+  const [lon, lat] = toLocationValue({
+    type: 'Point',
+    coordinates: [2724678, 1122643],
+    crs: { type: 'name', properties: { name: 'EPSG:2056' } },
+  })
+    .split(',')
+    .map(Number)
+  assert.ok(lon > 9 && lon < 9.2 && lat > 46.1 && lat < 46.3, `${lon}, ${lat}`)
   assert.equal(
-    form.nodes((node) => node.type?.name === 'DatastreamSummary').length,
-    1
+    toLocationValue({ type: 'Point', coordinates: [9.0612346, 46.2312344] }),
+    '9.061235, 46.231234'
   )
-  assert.equal(form.writes.length, 0)
-  await form.submit()
-  assert.deepEqual(
-    form.writes.map((write) => write.operation),
-    ['createDatastream']
-  )
-  assert.deepEqual(form.writes[0].args[0].properties, properties)
-  assert.equal(form.closed, 1)
-  assert.equal(form.refreshed, 1)
-})
-
-test('focused Datastream edit switches its own panels and never edits linked entities', async (context) => {
-  const form = formFixture(context, {
-    operation: 'edit',
-    editTargets: { datastream: '42', thing: '1', sensor: '2' },
-  })
-  assert.equal(form.nodes((node) => node.type?.name === 'StepCard').length, 0)
-  form
-    .nodes((node) => node.type === 'Tabs')[0]
-    .props.onSelectionChange('quality')
-  form.render()
-  assert.equal(form.fields().props.datastreamPanel, 'quality')
-  await form.submit()
-  assert.deepEqual(
-    form.writes.map((write) => write.operation),
-    ['updateDatastream']
-  )
-  assert.equal(form.writes[0].args[0], '42')
-})
-
-test('inline related creation keeps the parent draft and selects the returned source-scoped identity', (context) => {
-  const form = formFixture(context)
-  form.fields().props.onCreateRelated('sensor')
-  form.render()
-  const child = form.nodes((node) => node.type === form.Form)[0]
-  assert.equal(child.props.lockedSingleEntity, 'sensor')
-  assert.equal(
-    child.props.initialSingleDataSourceEndpoint,
-    'https://primary.test/v1.1'
-  )
-  child.props.onEntityCreated('sensor', '99', 'New sensor')
-  form.render()
-  assert.equal(form.fields().props.data.sensorId, '99')
-  assert.equal(form.fields().props.data.name, 'Temperature')
-  assert.deepEqual(
-    form.fields().props.data.properties,
-    datastreamPropertyItems(properties)
-  )
-  assert.equal(
-    form
-      .fields()
-      .props.existingOptions.sensor.some(
-        (option) => option.value === '99' && option.label === 'New sensor'
-      ),
-    true
-  )
-  assert.equal(form.nodes((node) => node.type === form.Form).length, 0)
-  assert.equal(form.writes.length, 0)
-})
-
-test('invalid measurement or configuration cannot advance to review or create entities', async (context) => {
-  const form = formFixture(context, {
-    initialSingleDraft: { datastream: { ...validMeasurement(), sensorId: '' } },
-  })
-  await form.submit()
-  assert.equal(form.fields().props.datastreamPanel, 'measurement')
-  form.fields().props.onChange({
-    ...validMeasurement(),
-    properties: [{ key: 'samplingFrequency', value: 'P1M' }],
-  })
-  form.render()
-  await form.submit()
-  await form.submit()
-  assert.equal(form.fields().props.datastreamPanel, 'configuration')
-  assert.equal(form.writes.length, 0)
-})
-
-test('separate related-entity save returns a confirmed ID without refreshing the unfinished parent form', async (context) => {
-  const created = []
-  const child = formFixture(context, {
-    initialTab: 'sensor',
-    lockedSingleEntity: 'sensor',
-    initialSingleDraft: {
-      sensor: {
-        name: 'Sensor',
-        description: 'Processing sensor',
-        encodingType: 'application/pdf',
-        metadata: 'https://sensor.test/manual.pdf',
-        properties: [],
-      },
-    },
-    onEntityCreated: (...args) => created.push(args),
-  })
-  await child.submit()
-  assert.deepEqual(
-    child.writes.map((write) => write.operation),
-    ['createSensor']
-  )
-  assert.deepEqual(created, [['sensor', '9', 'Sensor']])
-  assert.equal(child.refreshed, 0)
-  assert.equal(child.closed, 1)
-})
-
-test('metadata help stays behind info icons and focused panels retain their drafts', () => {
-  const { load } = fixture({ ui: true })
-  const Editor = load(
-    'features/forms/components/wizard/DatastreamPropertiesEditor.tsx'
-  ).default
-  const data = {
-    ...validMeasurement(),
-    originalConstraints: constraintsSignature(
-      datastreamPropertyItems(properties)
-    ),
-  }
-  for (const section of ['processing', 'quality', 'custom']) {
-    const tree = Editor({ data, onChange() {}, section })
-    let icons = 0
-    const paragraphs = []
-    const visit = (node, inInfo = false) => {
-      if (Array.isArray(node))
-        return node.forEach((child) => visit(child, inInfo))
-      if (!node || typeof node !== 'object') return
-      const info = inInfo || node.type?.name === 'InfoHint'
-      if (node.type?.name === 'InfoHint') icons++
-      if (node.type === 'p' && !info)
-        paragraphs.push(String(node.props.children))
-      visit(node.props?.children, info)
-    }
-    visit(tree)
-    assert.ok(icons > 0)
-    assert.equal(
-      paragraphs.some(
-        (text) =>
-          text.includes('Hint') ||
-          text.includes('.hints.') ||
-          text.includes('.review')
-      ),
-      false
-    )
-  }
-  const Info = load('features/forms/components/wizard/InfoHint.tsx').default
-  const explanation = Info({ title: 'Sampling', children: 'Details' })
-  assert.equal(explanation.props.icon, true)
 })

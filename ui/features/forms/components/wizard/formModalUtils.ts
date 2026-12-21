@@ -31,5 +31,6 @@ export const toEntityReferenceId = (id: string) => {
   return Number.isFinite(numericId) ? numericId : trimmed
 }
 
-export const resolveEntityEndpoint = (entity: { __sourceEndpoint?: string } | null) =>
-  normalizeEndpoint(String(entity?.__sourceEndpoint ?? siteConfig.api_root))
+export const resolveEntityEndpoint = (
+  entity: { __sourceEndpoint?: string } | null
+) => normalizeEndpoint(String(entity?.__sourceEndpoint ?? siteConfig.api_root))

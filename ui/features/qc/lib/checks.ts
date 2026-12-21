@@ -17,6 +17,9 @@ const PARAMETERS: Record<string, string[]> = {
   flagByVariance: ['window', 'thresh', 'maxna', 'maxna_group'],
 }
 
+/** Parameters each check accepts, for forms that edit them. */
+export const CHECK_PARAMETERS = PARAMETERS
+
 /** Definitions that cannot be reproduced unchanged must retain recorded flags. */
 export function checkIssue(constraint: Constraint): string | null {
   const fields = PARAMETERS[constraint.type]

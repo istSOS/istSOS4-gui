@@ -7,7 +7,7 @@ type CollectionPage<T> = {
 
 type ReadPage = (url: string) => Promise<CollectionPage<unknown>>
 
-async function readCollection<T>(
+export async function readCollection<T>(
   initialUrl: string,
   readPage: ReadPage,
   firstPage?: CollectionPage<T>

@@ -52,8 +52,20 @@ import { useAuth } from '@/context/AuthContext'
 
 import { getDataSourceToken, setDataSourceToken } from '@/lib/dataSourceTokens'
 
+import { executeAssociatedSubmitFlow } from './wizard/associatedSubmit'
 import { EntityFields, ExistingEntitySelect } from './wizard/fields'
-import { ModeCard, SectionTitle, StepCard } from './wizard/primitives'
+import {
+  DataSourceInspectResponse,
+  inspectApiPath,
+  normalizeEndpoint,
+} from './wizard/formModalUtils'
+import {
+  ModeCard,
+  SectionTitle,
+  StepCard,
+  fieldClassNames,
+} from './wizard/primitives'
+import { executeSingleSubmitFlow } from './wizard/singleSubmit'
 import {
   type AssociatedDraft,
   ENTITY_ORDER,
@@ -61,22 +73,18 @@ import {
   type EntityKey,
   type FormDataMap,
   type FormTabKey,
+  type KeyValueItem,
   type WizardMode,
   createInitialAssociatedDraft,
   createInitialSingleDraft,
 } from './wizard/types'
 import {
-  DataSourceInspectResponse,
-  inspectApiPath,
-  normalizeEndpoint,
-} from './wizard/formModalUtils'
-import { executeAssociatedSubmitFlow } from './wizard/associatedSubmit'
-import { executeSingleSubmitFlow } from './wizard/singleSubmit'
-import {
   type ExistingEntities,
   type ExistingOptionsMap,
   buildExistingOptions,
 } from './wizard/utils'
+
+import { metadataIssue } from '../lib/datastreamMetadata'
 
 interface FormProps {
   operation: 'create' | 'edit'
@@ -278,14 +286,18 @@ export default function FormModal({
       locations: filterByEndpoint(
         existingEntities.locations as Array<Record<string, unknown>>
       ) as ExistingEntities['locations'],
-      sensors: filterByEndpoint(existingEntities.sensors) as ExistingEntities['sensors'],
+      sensors: filterByEndpoint(
+        existingEntities.sensors
+      ) as ExistingEntities['sensors'],
       observedProperties: filterByEndpoint(
         existingEntities.observedProperties
       ) as ExistingEntities['observedProperties'],
       datastreams: filterByEndpoint(
         existingEntities.datastreams as Array<Record<string, unknown>>
       ) as ExistingEntities['datastreams'],
-      networks: filterByEndpoint(existingEntities.networks) as ExistingEntities['networks'],
+      networks: filterByEndpoint(
+        existingEntities.networks
+      ) as ExistingEntities['networks'],
     }
   }, [
     wizardMode,
@@ -412,10 +424,33 @@ export default function FormModal({
     }))
   }
 
+  // Datastream properties are checked before any request is sent.
+  const datastreamProblem = (items: KeyValueItem[], stored?: string) => {
+    const issue = metadataIssue(items, stored)
+    return issue
+      ? t(`datastreamMetadata.validation.${issue.code}`, {
+          ...issue,
+          parameter: issue.parameter
+            ? t(`datastreamMetadata.parameters.${issue.parameter}`)
+            : '',
+        })
+      : null
+  }
+
   const executeSingleSubmit = async (
     selectedEndpoint: string,
     requestToken?: string | null
   ) => {
+    const problem =
+      singleEntity === 'datastream' &&
+      datastreamProblem(
+        singleDraft.datastream.properties,
+        singleDraft.datastream.storedConstraints
+      )
+    if (problem) {
+      setSubmitError(problem)
+      return
+    }
     setIsSubmitting(true)
 
     try {
@@ -579,6 +614,14 @@ export default function FormModal({
       return
     }
 
+    const problem =
+      associatedDraft.datastream.source === 'new' &&
+      datastreamProblem(associatedDraft.datastream.formData.properties)
+    if (problem) {
+      setSubmitError(problem)
+      return
+    }
+
     const hasAtLeastOneNew = ENTITY_ORDER.some(
       (entity) => associatedDraft[entity].source === 'new'
     )
@@ -638,14 +681,16 @@ export default function FormModal({
         size="5xl"
         classNames={{
           wrapper: 'z-[6000]',
-          base: 'z-[6001] h-[80vh] min-h-[80vh] max-h-[80vh]',
+          // Same frame as the chart modal: room to see the whole form.
+          // Height follows the form up to 90vh; my-0: HeroUI's sm:my-16 overflowed the window.
+          base: 'z-[6001] my-0 sm:my-0 max-h-[90vh] w-[94vw] max-w-[1360px]',
           backdrop: 'z-[5999]',
           closeButton: 'cursor-pointer',
         }}
       >
         <ModalContent>
-          <ModalBody className="h-full overflow-hidden py-5">
-            <div className="flex h-full min-h-0 flex-col gap-5">
+          <ModalBody className="min-h-0 overflow-hidden py-5">
+            <div className="flex min-h-0 flex-1 flex-col gap-5">
               <SectionTitle
                 title={
                   operation === 'edit'
@@ -707,49 +752,59 @@ export default function FormModal({
                       </div>
 
                       <div className="min-w-0 space-y-4">
-                        <SectionTitle title={entityLabels[singleEntity]} />
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <SectionTitle title={entityLabels[singleEntity]} />
 
-                        {fullAccessDataSources.length > 0 ? (
-                          <Autocomplete
-                            label={t('wizard.data_source')}
-                            labelPlacement="inside"
-                            placeholder={t('wizard.data_source_placeholder')}
-                            variant="underlined"
-                            radius="sm"
-                            size="sm"
-                            isRequired
-                            isDisabled={
-                              operation === 'edit' || isSingleFormLocked
-                            }
-                            selectedKey={singleDataSourceEndpoint || null}
-                            items={fullAccessDataSources}
-                            onSelectionChange={(key) =>
-                              operation === 'edit' || isSingleFormLocked
-                                ? undefined
-                                : setSingleDataSourceEndpoint(
-                                    key ? String(key) : ''
-                                  )
-                            }
-                          >
-                            {(source) => (
-                              <AutocompleteItem
-                                key={source.endpoint}
-                                textValue={source.name}
+                          {fullAccessDataSources.length > 0 ? (
+                            <div className="flex w-full max-w-sm items-center gap-2 text-xs text-default-600">
+                              <span className="shrink-0">
+                                {t('wizard.data_source')}
+                                <span className="text-danger"> *</span>
+                              </span>
+                              <Autocomplete
+                                aria-label={t('wizard.data_source')}
+                                placeholder={t(
+                                  'wizard.data_source_placeholder'
+                                )}
+                                variant="flat"
+                                inputProps={{ classNames: fieldClassNames }}
+                                radius="sm"
+                                size="sm"
+                                isRequired
+                                isDisabled={
+                                  operation === 'edit' || isSingleFormLocked
+                                }
+                                selectedKey={singleDataSourceEndpoint || null}
+                                items={fullAccessDataSources}
+                                onSelectionChange={(key) =>
+                                  operation === 'edit' || isSingleFormLocked
+                                    ? undefined
+                                    : setSingleDataSourceEndpoint(
+                                        key ? String(key) : ''
+                                      )
+                                }
                               >
-                                <div className="flex flex-col">
-                                  <span>{source.name}</span>
-                                  <span className="line-clamp-1 text-xs text-default-500">
-                                    {source.endpoint}
-                                  </span>
-                                </div>
-                              </AutocompleteItem>
-                            )}
-                          </Autocomplete>
-                        ) : (
-                          <div className="rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-sm text-warning">
-                            {t('wizard.no_full_access_data_sources')}
-                          </div>
-                        )}
+                                {(source) => (
+                                  <AutocompleteItem
+                                    key={source.endpoint}
+                                    textValue={source.name}
+                                  >
+                                    <div className="flex flex-col">
+                                      <span>{source.name}</span>
+                                      <span className="line-clamp-1 text-xs text-default-500">
+                                        {source.endpoint}
+                                      </span>
+                                    </div>
+                                  </AutocompleteItem>
+                                )}
+                              </Autocomplete>
+                            </div>
+                          ) : (
+                            <div className="rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-sm text-warning">
+                              {t('wizard.no_full_access_data_sources')}
+                            </div>
+                          )}
+                        </div>
 
                         {selectedDataSourceRequiresLogin ? (
                           <div className="rounded-xl border border-warning/20 bg-warning/10 px-3 py-2 text-sm text-warning">
@@ -794,11 +849,12 @@ export default function FormModal({
                         {requiresCommitMessage ? (
                           <Textarea
                             label={t('commit.message')}
-                            labelPlacement="inside"
+                            labelPlacement="outside"
                             value={commitMessage}
                             onValueChange={setCommitMessage}
                             placeholder={t('commit.message_placeholder')}
-                            variant="underlined"
+                            variant="flat"
+                            classNames={fieldClassNames}
                             radius="sm"
                             minRows={3}
                             isRequired
@@ -932,7 +988,7 @@ export default function FormModal({
 
                           {currentAssociatedDraft.source === 'existing' ? (
                             <div className="space-y-3">
-                              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                              <div className="rounded-medium border border-primary/20 bg-primary/5 p-4">
                                 <div className="space-y-4">
                                   <ExistingEntitySelect
                                     entity={currentAssociatedEntity}
@@ -963,7 +1019,7 @@ export default function FormModal({
                             </div>
                           ) : (
                             <div className="space-y-3">
-                              <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4">
+                              <div className="rounded-medium border border-primary/20 bg-primary/5 p-4">
                                 <div className="flex justify-center">
                                   <div className="w-full max-w-3xl">
                                     <EntityFields
@@ -1044,7 +1100,7 @@ export default function FormModal({
                               return (
                                 <div
                                   key={entity}
-                                  className="rounded-2xl border border-default-200 p-4"
+                                  className="rounded-medium border border-default-200 p-4"
                                 >
                                   <div className="text-sm font-semibold">
                                     {entityLabels[entity]}
@@ -1065,11 +1121,12 @@ export default function FormModal({
                           {siteConfig.versioning && (
                             <Textarea
                               label={t('commit.message')}
-                              labelPlacement="inside"
+                              labelPlacement="outside"
                               value={commitMessage}
                               onValueChange={setCommitMessage}
                               placeholder={t('commit.message_placeholder')}
-                              variant="underlined"
+                              variant="flat"
+                              classNames={fieldClassNames}
                               radius="sm"
                               minRows={3}
                               isRequired

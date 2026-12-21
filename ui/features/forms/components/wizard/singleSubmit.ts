@@ -65,26 +65,44 @@ export async function executeSingleSubmitFlow({
     }
 
     if (singleEntity === 'thing') {
-      const payload = normalizeEntityPayload('thing', singleDraft.thing) as UpdateThingPayload
+      const payload = normalizeEntityPayload(
+        'thing',
+        singleDraft.thing
+      ) as UpdateThingPayload
       result = await updateThing(
         editTargetId,
-        { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+        {
+          ...payload,
+          ...(requiresCommitMessage ? { commitMessage: message } : {}),
+        },
         requestToken,
         selectedEndpoint
       )
     } else if (singleEntity === 'location') {
-      const payload = normalizeEntityPayload('location', singleDraft.location) as UpdateLocationPayload
+      const payload = normalizeEntityPayload(
+        'location',
+        singleDraft.location
+      ) as UpdateLocationPayload
       result = await updateLocation(
         editTargetId,
-        { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+        {
+          ...payload,
+          ...(requiresCommitMessage ? { commitMessage: message } : {}),
+        },
         requestToken,
         selectedEndpoint
       )
     } else if (singleEntity === 'sensor') {
-      const payload = normalizeEntityPayload('sensor', singleDraft.sensor) as UpdateSensorPayload
+      const payload = normalizeEntityPayload(
+        'sensor',
+        singleDraft.sensor
+      ) as UpdateSensorPayload
       result = await updateSensor(
         editTargetId,
-        { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+        {
+          ...payload,
+          ...(requiresCommitMessage ? { commitMessage: message } : {}),
+        },
         requestToken,
         selectedEndpoint
       )
@@ -95,7 +113,10 @@ export async function executeSingleSubmitFlow({
       ) as UpdateObservedPropertyPayload
       result = await updateObservedProperty(
         editTargetId,
-        { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+        {
+          ...payload,
+          ...(requiresCommitMessage ? { commitMessage: message } : {}),
+        },
         requestToken,
         selectedEndpoint
       )
@@ -106,38 +127,68 @@ export async function executeSingleSubmitFlow({
       ) as CreateDatastreamPayload
       result = await updateDatastream(
         editTargetId,
-        { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+        {
+          ...payload,
+          ...(requiresCommitMessage ? { commitMessage: message } : {}),
+        },
         requestToken,
         selectedEndpoint
       )
     } else {
-      return { ok: false, errorMessage: 'Unable to resolve edit payload for this entity' }
+      return {
+        ok: false,
+        errorMessage: 'Unable to resolve edit payload for this entity',
+      }
     }
   } else if (singleEntity === 'thing') {
-    const payload = normalizeEntityPayload('thing', singleDraft.thing) as CreateThingPayload
+    const payload = normalizeEntityPayload(
+      'thing',
+      singleDraft.thing
+    ) as CreateThingPayload
     result = await createThing(
-      { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+      {
+        ...payload,
+        ...(requiresCommitMessage ? { commitMessage: message } : {}),
+      },
       requestToken,
       selectedEndpoint
     )
   } else if (singleEntity === 'location') {
-    const payload = normalizeEntityPayload('location', singleDraft.location) as CreateLocationPayload
+    const payload = normalizeEntityPayload(
+      'location',
+      singleDraft.location
+    ) as CreateLocationPayload
     result = await createLocation(
-      { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+      {
+        ...payload,
+        ...(requiresCommitMessage ? { commitMessage: message } : {}),
+      },
       requestToken,
       selectedEndpoint
     )
   } else if (singleEntity === 'sensor') {
-    const payload = normalizeEntityPayload('sensor', singleDraft.sensor) as CreateSensorPayload
+    const payload = normalizeEntityPayload(
+      'sensor',
+      singleDraft.sensor
+    ) as CreateSensorPayload
     result = await createSensor(
-      { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+      {
+        ...payload,
+        ...(requiresCommitMessage ? { commitMessage: message } : {}),
+      },
       requestToken,
       selectedEndpoint
     )
   } else if (singleEntity === 'datastream') {
-    const payload = normalizeEntityPayload('datastream', singleDraft.datastream) as CreateDatastreamPayload
+    const payload = normalizeEntityPayload(
+      'datastream',
+      singleDraft.datastream
+    ) as CreateDatastreamPayload
     result = await createDatastream(
-      { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+      {
+        ...payload,
+        ...(requiresCommitMessage ? { commitMessage: message } : {}),
+      },
       requestToken,
       selectedEndpoint
     )
@@ -147,7 +198,10 @@ export async function executeSingleSubmitFlow({
       singleDraft.observedProperty
     ) as CreateObservedPropertyPayload
     result = await createObservedProperty(
-      { ...payload, ...(requiresCommitMessage ? { commitMessage: message } : {}) },
+      {
+        ...payload,
+        ...(requiresCommitMessage ? { commitMessage: message } : {}),
+      },
       requestToken,
       selectedEndpoint
     )

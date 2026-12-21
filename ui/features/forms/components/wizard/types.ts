@@ -14,6 +14,8 @@ export type SourceMode = 'new' | 'existing'
 export type KeyValueItem = {
   key: string
   value: string
+  /** `json`: the value is JSON text (arrays, objects, numbers) sent typed. */
+  valueType?: 'text' | 'json'
 }
 
 export type UnitOfMeasurement = KeyValueItem[]
@@ -58,6 +60,8 @@ export type DatastreamFormData = {
   networkId: string
   unitOfMeasurement: UnitOfMeasurement
   properties: KeyValueItem[]
+  /** Constraints as stored when the edit opened: unchanged ones are kept as is. */
+  storedConstraints?: string
 }
 
 export type FormDataMap = {

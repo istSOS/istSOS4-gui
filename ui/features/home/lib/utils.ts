@@ -1,4 +1,7 @@
+import { formatLonLat } from '@/features/forms/components/wizard/coordinates'
+import { WGS84, resolveSourceProj } from '@/features/map/lib/crs'
 import { Datastream, LocationRef, Thing } from '@/types/domain'
+import proj4 from 'proj4'
 
 import { normalizedBasePath } from '@/config/paths'
 import { siteConfig } from '@/config/site'
@@ -31,12 +34,20 @@ export const getThingKey = (thing: Thing) => {
 
 export const toKeyValueItems = (value: unknown) => {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return []
-  return Object.entries(value)
-    .filter(([key]) => String(key).trim().length > 0)
-    .map(([key, entryValue]) => ({
-      key: String(key),
-      value: String(entryValue ?? ''),
-    }))
+  return (
+    Object.entries(value)
+      .filter(([key]) => String(key).trim().length > 0)
+      // Non-text values (objects, arrays, numbers) stay JSON, sent back typed.
+      .map(([key, entryValue]) =>
+        typeof entryValue === 'string' || entryValue == null
+          ? { key: String(key), value: String(entryValue ?? '') }
+          : {
+              key: String(key),
+              value: JSON.stringify(entryValue),
+              valueType: 'json' as const,
+            }
+      )
+  )
 }
 
 export const toEntityId = (value: SourceScoped | null | undefined) =>
@@ -55,9 +66,16 @@ export const toLocationValue = (value: LocationRef['location']) => {
     Number.isFinite(Number(coordinates[0])) &&
     Number.isFinite(Number(coordinates[1]))
   ) {
-    return `${Number(coordinates[0]).toFixed(2)}, ${Number(
-      coordinates[1]
-    ).toFixed(2)}`
+    // The form edits WGS84 lon/lat: reproject a stored CRS (e.g. EPSG:2056).
+    const source = resolveSourceProj(
+      value as Parameters<typeof resolveSourceProj>[0]
+    )
+    const point: [number, number] = [
+      Number(coordinates[0]),
+      Number(coordinates[1]),
+    ]
+    const [longitude, latitude] = source ? proj4(source, WGS84, point) : point
+    return formatLonLat(longitude, latitude)
   }
 
   return ''

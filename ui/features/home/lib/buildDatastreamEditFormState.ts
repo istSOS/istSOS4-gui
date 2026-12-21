@@ -1,3 +1,7 @@
+import {
+  constraintsSignature,
+  datastreamPropertyItems,
+} from '@/features/forms/lib/datastreamMetadata'
 import { Datastream, Thing } from '@/types/domain'
 
 import { siteConfig } from '@/config/site'
@@ -51,7 +55,11 @@ export function buildDatastreamEditFormState({
     observedPropertyId,
     networkId,
     unitOfMeasurement: toKeyValueItems(datastream?.unitOfMeasurement),
-    properties: toKeyValueItems(datastream?.properties),
+    // Typed: constraints are a JSON array, not text.
+    properties: datastreamPropertyItems(datastream?.properties),
+    storedConstraints: constraintsSignature(
+      datastreamPropertyItems(datastream?.properties)
+    ),
   }
   const thingDraft = {
     name: String(selectedThing?.name ?? ''),

@@ -1,24 +1,43 @@
 import { CHECK_PARAMETERS, checkIssue } from '@/features/qc/lib/checks'
-import { TEST_DEFAULTS } from '@/features/qc/lib/schema'
 import type { Constraint } from '@/features/qc/lib/types'
 
 import type { KeyValueItem } from '../components/wizard/types'
 
+/** Quality-code slots the QC reads: one per check. */
+export const MAX_CHECKS = 4
+// Edited by the guided editor; every other key stays in the free list.
 export const managedProperties = [
   'samplingFrequency',
   'acquisitionFrequency',
-  'calculationMethod',
   'constraints',
 ]
-export const saqcDefaults = TEST_DEFAULTS
+/**
+ * New checks in the Datastream form, with the streaming QC's own defaults
+ * (ZScore: standard/3, Constants: thresh 0, min_periods 2, Range: no limits).
+ */
+export const constraintDefaults: Record<string, Constraint> = {
+  flagRange: { type: 'flagRange' },
+  flagConstants: { type: 'flagConstants', thresh: 0, min_periods: 2 },
+  flagZScore: {
+    type: 'flagZScore',
+    method: 'standard',
+    thresh: 3,
+    center: true,
+  },
+}
+/**
+ * `checkIssue` for the form: the streaming QC accepts either center, while
+ * Edit/QC can only rerun a Z-score stored with center=false.
+ */
+export const formCheckIssue = (constraint: Constraint) =>
+  checkIssue(
+    constraint.type === 'flagZScore' &&
+      (constraint.center === undefined ||
+        typeof constraint.center === 'boolean')
+      ? { ...constraint, center: false }
+      : constraint
+  )
 export const saqcParameters = CHECK_PARAMETERS
-// Current Flink automatic QC has a narrower allowlist than Edit/QC.
-export const streamingChecks = [
-  'flagNAN',
-  'flagRange',
-  'flagConstants',
-  'flagZScore',
-]
 export type MetadataIssue = {
   code: string
   key?: string
@@ -116,7 +135,7 @@ export function constraintProblem(raw: unknown): MetadataIssue | null {
   const constraint = raw as Constraint
   if (Object.hasOwn(constraint, 'column') && constraint.column !== 'result')
     return { code: 'unsupported' }
-  if (checkIssue(constraint)) return { code: 'unsupported' }
+  if (formCheckIssue(constraint)) return { code: 'unsupported' }
   if (constraint.type === 'flagConstants' && constraint.thresh == null)
     return { code: 'required', parameter: 'thresh' }
   for (const key of ['min', 'max', 'thresh', 'min_residuals']) {
@@ -166,10 +185,13 @@ export function constraintProblem(raw: unknown): MetadataIssue | null {
   return null
 }
 
+/**
+ * Typed properties for the server. With `originalConstraints` (an edit), the
+ * stored checks left untouched are kept even if the form could not create them.
+ */
 export function serializeDatastreamProperties(
   items: KeyValueItem[],
-  originalConstraints?: string,
-  reviewed = false
+  originalConstraints?: string
 ): Record<string, unknown> {
   const entries: [string, unknown][] = []
   const seen = new Set<string>()
@@ -194,8 +216,6 @@ export function serializeDatastreamProperties(
   }
   const properties = Object.fromEntries(entries)
   const current = stable(properties.constraints)
-  const changed =
-    originalConstraints !== undefined && current !== originalConstraints
   let original: unknown
   try {
     original = JSON.parse(originalConstraints ?? 'null')
@@ -205,9 +225,10 @@ export function serializeDatastreamProperties(
   if (properties.constraints !== undefined && current !== originalConstraints) {
     if (!Array.isArray(properties.constraints)) fail('array')
     const constraints = properties.constraints as unknown[]
+    // Same bound as Edit/QC; a datastream already stored with more keeps them.
     if (
       constraints.length >
-      Math.max(4, Array.isArray(original) ? original.length : 0)
+      Math.max(MAX_CHECKS, Array.isArray(original) ? original.length : 0)
     )
       fail('limit')
     constraints.forEach((constraint, index) => {
@@ -219,16 +240,14 @@ export function serializeDatastreamProperties(
       if (issue) throw new MetadataError({ ...issue, slot: index + 1 })
     })
   }
-  if (changed && !reviewed) fail('review')
   return properties
 }
 export function metadataIssue(
   items: KeyValueItem[],
-  original?: string,
-  reviewed = false
+  original?: string
 ): MetadataIssue | null {
   try {
-    serializeDatastreamProperties(items, original, reviewed)
+    serializeDatastreamProperties(items, original)
     return null
   } catch (error) {
     return error instanceof MetadataError ? error.issue : { code: 'json' }
