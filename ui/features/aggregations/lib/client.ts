@@ -13,24 +13,16 @@ export async function aggregationRequest(
   sourceId: string,
   token: string | null,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH'
+    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
     body?: unknown
-    catalog?: boolean
     signal?: AbortSignal
-    resource?: 'target'
-    datastreamId?: string
   } = {}
 ) {
   const method = options.method ?? 'GET'
-  const params = new URLSearchParams({
-    sourceId,
-    ...(options.catalog ? { catalog: '1' } : {}),
-    ...(options.datastreamId ? { datastreamId: options.datastreamId } : {}),
-  })
   let response: Response
   try {
     response = await fetch(
-      `${normalizedBasePath}/api/aggregations${options.resource ? '/target' : ''}${method === 'GET' ? `?${params}` : ''}`,
+      `${normalizedBasePath}/api/aggregations${method === 'GET' ? `?${new URLSearchParams({ sourceId })}` : ''}`,
       {
         method,
         headers: {
@@ -47,32 +39,22 @@ export async function aggregationRequest(
   } catch (error) {
     if (options.signal?.aborted) throw error
     throw new AggregationRequestError(
-      method === 'GET'
-        ? 'unavailable'
-        : options.resource
-          ? 'targetUnknown'
-          : 'mutationUnknown'
+      method === 'GET' ? 'unavailable' : 'mutationUnknown'
     )
   }
   const data = await response.json().catch(() => null)
   if (!response.ok)
     throw new AggregationRequestError(data?.errorCode ?? 'request', data?.error)
   if (
-    options.resource
-      ? method === 'GET'
-        ? !data?.template?.source?.id
-        : !data?.datastream?.id
-      : method === 'GET'
-        ? !Array.isArray(data?.jobs) ||
-          (options.catalog && !Array.isArray(data?.datastreams))
-        : !Number.isSafeInteger(data?.job?.id)
+    method === 'GET'
+      ? !Array.isArray(data?.configurations) ||
+        !Array.isArray(data?.datastreams)
+      : method === 'DELETE'
+        ? data?.deleted !== true
+        : !Number.isSafeInteger(data?.configuration?.id)
   )
     throw new AggregationRequestError(
-      method === 'GET'
-        ? 'response'
-        : options.resource
-          ? 'targetUnknown'
-          : 'mutationUnknown'
+      method === 'GET' ? 'response' : 'mutationUnknown'
     )
   return data
 }

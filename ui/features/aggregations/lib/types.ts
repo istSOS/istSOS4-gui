@@ -13,96 +13,33 @@ export type AggregationDatastream = {
   unit: string
 }
 
-export type AggregationEntityOption = {
-  id: string
-  name: string
-  description?: string
-}
-export type AggregationTargetPayload = {
-  name: string
-  description: string
-  observationType: string
-  Thing: { '@iot.id': number }
-  Sensor: { '@iot.id': number }
-  ObservedProperty: { '@iot.id': number }
-  Network?: { '@iot.id': number }
-  unitOfMeasurement: { name: string; symbol: string; definition: string }
-}
-export type AggregationTargetTemplate = {
-  source: {
-    id: string
-    name: string
-    thingId: string
-    observedPropertyId: string
-    networkId: string
-    unitOfMeasurement: AggregationTargetPayload['unitOfMeasurement']
-  }
-  things: AggregationEntityOption[]
-  sensors: AggregationEntityOption[]
-  observedProperties: AggregationEntityOption[]
-  networks: AggregationEntityOption[]
-  networkEnabled: boolean
-}
+export const aggregationModes = ['sampled', 'event'] as const
+export const boundaryModes = ['right_closed', 'left_closed'] as const
+export const labelModes = ['right', 'left'] as const
 
-export const bucketIntervals = [
-  '10 minutes',
-  '1 hour',
-  '1 day',
-  '1 year',
-] as const
-export const aggregationFunctions = [
-  'SUM',
-  'SUM_NULL_AS_ONE',
-  'COUNT',
-  'AVG',
-  'MIN',
-  'MAX',
-] as const
-
+// Settings of one Datastream, as stored by the istSOS4 /Aggregations API.
 export type AggregationSettings = {
-  bucketInterval?: (typeof bucketIntervals)[number]
-  aggregation?: (typeof aggregationFunctions)[number]
-  bucketTimezone?: string
-  conversionFactor?: number
-  minObservations?: number | null
-  expectedObservationInterval?: string | null
-  maxConsecutiveMissing?: number | null
-  bucketsToRecompute?: number
-  boundaryMode?: 'right_closed' | 'left_closed'
-  resultQualityKey?: string | null
-  resultQualityAllowed?: number[] | null
-  resultQualityMin?: number | null
-  resultQualityMax?: number | null
-  availabilityMaxAge?: string | null
-  emptyBucketPolicy?: 'missing' | 'zero_when_available'
-  emptyBucketResultQuality?: number
-  systemTimeIncremental?: boolean
-  systemTimeOverlap?: string
-  scheduleInterval?: string
-  scheduleDelay?: string
-  scheduleTimezone?: string
-  fixedSchedule?: boolean
+  datastreamId: number
   enabled: boolean
+  mode: (typeof aggregationModes)[number]
+  referenceDatastreamId: number | null
+  ignoreQuality: boolean
+  minInputQuality: number
+  forceQuality: number | null
+  minCoverage: number | null
+  maxConsecutiveMissing: number | null
+  boundaryMode: (typeof boundaryModes)[number]
+  label: (typeof labelModes)[number]
+  utcOffsetMinutes: number
+  startTime: string | null
+  endTime: string | null
+  missingValues: number[]
 }
 
-export type AggregationCreate = AggregationSettings & {
-  sourceDatastream: string
-  targetDatastream: string
-  availabilityDatastreams?: string[]
-}
+export type AggregationCreate = Partial<AggregationSettings> &
+  Pick<AggregationSettings, 'datastreamId' | 'minInputQuality'>
 
-export type AggregationJob = AggregationSettings & {
+export type AggregationConfiguration = AggregationSettings & {
   id: number
-  sourceDatastream: { id: number | null; name: string | null }
-  targetDatastream: { id: number | null; name: string | null }
-  availabilityDatastreams?: Array<{ id: number; name: string | null }>
-  nextRunAt?: string | null
-  lastRunStartedAt?: string | null
-  lastSuccessfulFinish?: string | null
-  lastRunStatus?: string | null
-  jobStatus?: string | null
-  lastRunDuration?: string | null
-  totalRuns?: number
-  totalSuccesses?: number
-  totalFailures?: number
+  initialized: boolean
 }

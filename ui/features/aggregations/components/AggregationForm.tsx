@@ -6,7 +6,6 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import AggregationDatastreamPicker from './AggregationDatastreamPicker'
-import AggregationTargetEditor from './AggregationTargetEditor'
 
 import {
   AggregationFormError,
@@ -14,95 +13,37 @@ import {
   initialAggregationForm,
 } from '../lib/form'
 import type { AggregationFormValues } from '../lib/form'
-import {
-  AggregationTargetError,
-  buildAggregationTarget,
-  suggestAggregationTarget,
-} from '../lib/target'
-import type { AggregationTargetDraft } from '../lib/target'
-import { aggregationFunctions, bucketIntervals } from '../lib/types'
-import type {
-  AggregationCreate,
-  AggregationDatastream,
-  AggregationTargetPayload,
-  AggregationTargetTemplate,
-} from '../lib/types'
+import { aggregationModes, boundaryModes, labelModes } from '../lib/types'
+import type { AggregationCreate, AggregationDatastream } from '../lib/types'
 
 export const aggregationControl =
   'w-full rounded-lg border border-default-300 bg-content1 px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50'
 
 export default function AggregationForm({
   streams,
+  configured,
   busy,
   onCreate,
   onCancel,
-  sourceId,
-  token,
 }: {
   streams: AggregationDatastream[]
+  // Datastreams that already have a configuration (one per Datastream).
+  configured: Set<string>
   busy: boolean
-  onCreate: (
-    payload: AggregationCreate,
-    target?: AggregationTargetPayload
-  ) => Promise<AggregationDatastream | undefined>
+  onCreate: (payload: AggregationCreate) => void
   onCancel: () => void
-  sourceId: string
-  token: string | null
 }) {
   const { t } = useTranslation()
   const [form, setForm] = useState<AggregationFormValues>(
     initialAggregationForm
   )
-  const [error, setError] = useState<
-    AggregationFormError | AggregationTargetError | null
-  >(null)
-  const [targetMode, setTargetMode] = useState('existing')
-  const [targetTemplate, setTargetTemplate] =
-    useState<AggregationTargetTemplate | null>(null)
-  const [targetOverrides, setTargetOverrides] = useState<
-    Partial<AggregationTargetDraft>
-  >({})
-  const [createdTarget, setCreatedTarget] =
-    useState<AggregationDatastream | null>(null)
-  const targetDraft = targetTemplate
-    ? {
-        ...suggestAggregationTarget(
-          targetTemplate,
-          form.bucketInterval,
-          t('aggregations.target.suggestedDescription', {
-            function: t(`aggregations.options.${form.aggregation}`),
-            source: targetTemplate.source.name,
-            interval: t(`aggregations.options.${form.bucketInterval}`),
-          })
-        ),
-        ...targetOverrides,
-      }
-    : null
-  const changeTarget = <K extends keyof AggregationTargetDraft>(
-    field: K,
-    value: AggregationTargetDraft[K]
-  ) => {
-    setTargetOverrides((previous) => ({
-      ...previous,
-      [field]: value,
-      ...(['unitName', 'unitSymbol', 'unitDefinition'].includes(field)
-        ? { unitsReviewed: false }
-        : {}),
-    }))
-    setError(null)
-  }
+  const [error, setError] = useState<AggregationFormError | null>(null)
+  const event = form.mode === 'event'
   const update = <K extends keyof AggregationFormValues>(
     field: K,
     value: AggregationFormValues[K]
   ) => {
     setForm((previous) => ({ ...previous, [field]: value }))
-    if (field === 'sourceDatastream') {
-      setTargetTemplate(null)
-      setTargetOverrides({})
-    } else if (
-      ['aggregation', 'bucketInterval', 'conversionFactor'].includes(field)
-    )
-      setTargetOverrides((previous) => ({ ...previous, unitsReviewed: false }))
     setError(null)
   }
   const fieldLabel = (field: string) => t(`aggregations.fields.${field}`)
@@ -134,30 +75,37 @@ export default function AggregationForm({
     />
   )
   const select = (
-    field: keyof AggregationFormValues,
-    values: string[],
-    labels = false
+    field: 'mode' | 'boundaryMode' | 'label',
+    values: readonly string[],
+    hint?: string
   ) => (
     <label className="flex flex-col gap-1.5 text-sm">
       <span>{fieldLabel(field)}</span>
       <select
         className={aggregationControl}
-        value={String(form[field])}
+        value={form[field]}
         disabled={busy}
-        onChange={(event) => update(field, event.target.value)}
+        onChange={(event) =>
+          update(
+            field,
+            event.target.value as AggregationFormValues[typeof field]
+          )
+        }
       >
         {values.map((value) => (
           <option key={value} value={value}>
-            {labels ? t(`aggregations.options.${value}`) : value}
+            {t(`aggregations.options.${field}.${value}`)}
           </option>
         ))}
       </select>
+      {hint && (
+        <span className="text-xs text-default-500">
+          {t(`aggregations.hints.${hint}`)}
+        </span>
+      )}
     </label>
   )
-  const check = (
-    field: 'systemTimeIncremental' | 'fixedSchedule' | 'enabled',
-    hint?: string
-  ) => (
+  const check = (field: 'ignoreQuality' | 'enabled', hint: string) => (
     <label className="flex items-start gap-2 text-sm">
       <input
         type="checkbox"
@@ -168,318 +116,150 @@ export default function AggregationForm({
       />
       <span>
         {fieldLabel(field)}
-        {hint && (
-          <span className="mt-1 block text-xs text-default-500">
-            {t(`aggregations.hints.${hint}`)}
-          </span>
-        )}
+        <span className="mt-1 block text-xs text-default-500">
+          {t(`aggregations.hints.${hint}`)}
+        </span>
       </span>
     </label>
-  )
-  const datastream = (field: 'sourceDatastream' | 'targetDatastream') => (
-    <AggregationDatastreamPicker
-      label={fieldLabel(field)}
-      streams={streams}
-      value={form[field]}
-      onChange={(id) => update(field, id)}
-      busy={busy}
-      invalid={error?.field === field}
-      description={
-        field === 'targetDatastream'
-          ? t('aggregations.hints.existingTarget')
-          : undefined
-      }
-    />
   )
 
   return (
     <form
       className="space-y-6 rounded-xl border border-default-200 bg-content1 p-5 shadow-sm sm:p-6"
-      aria-label={t('aggregations.newJob')}
-      onSubmit={async (event) => {
-        event.preventDefault()
+      aria-label={t('aggregations.newConfiguration')}
+      onSubmit={(submit) => {
+        submit.preventDefault()
         if (busy) return
-        let payload: AggregationCreate
-        let target: AggregationTargetPayload | undefined
         try {
-          if (targetMode === 'create') {
-            if (!targetTemplate || !targetDraft) return
-            target = buildAggregationTarget(targetDraft, targetTemplate)
-            if (streams.some((stream) => stream.name === target.name))
-              throw new AggregationFormError('targetExists', 'targetDatastream')
-          }
-          payload = buildAggregationPayload(form, streams, target?.name)
+          if (configured.has(form.datastreamId))
+            throw new AggregationFormError('configured', 'datastreamId')
+          onCreate(buildAggregationPayload(form, streams))
         } catch (problem) {
-          if (
-            problem instanceof AggregationFormError ||
-            problem instanceof AggregationTargetError
-          )
-            setError(problem)
-          return
-        }
-        const confirmed = await onCreate(payload, target)
-        if (confirmed) {
-          // The target exists even if job scheduling failed. Retry the job
-          // against this identity rather than creating the target again.
-          setCreatedTarget(confirmed)
-          setTargetMode('existing')
-          update('targetDatastream', confirmed.id)
+          if (problem instanceof AggregationFormError) setError(problem)
+          else throw problem
         }
       }}
     >
       <div>
-        <h2 className="text-xl font-semibold">{t('aggregations.newJob')}</h2>
+        <h2 className="text-xl font-semibold">
+          {t('aggregations.newConfiguration')}
+        </h2>
         <p className="mt-1 text-sm text-default-500">
           {t('aggregations.createHint')}
         </p>
       </div>
       <fieldset className="space-y-5" disabled={busy}>
         <legend className="mb-3 font-semibold">
-          {t('aggregations.calculation')}
+          {t('aggregations.series')}
         </legend>
         <div className="grid gap-5 sm:grid-cols-2">
-          {datastream('sourceDatastream')}
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm">
-              {fieldLabel('targetDatastream')}
-            </legend>
-            {['existing', 'create'].map((mode) => (
-              <label
-                key={mode}
-                className="mr-4 inline-flex items-center gap-2 text-sm"
-              >
-                <input
-                  type="radio"
-                  name="aggregation-target-mode"
-                  value={mode}
-                  checked={targetMode === mode}
-                  disabled={busy}
-                  onChange={() => {
-                    setTargetMode(mode)
-                    setError(null)
-                  }}
-                />
-                {t(`aggregations.target.modes.${mode}`)}
-              </label>
-            ))}
-          </fieldset>
+          <AggregationDatastreamPicker
+            label={fieldLabel('datastreamId')}
+            streams={streams}
+            value={form.datastreamId}
+            onChange={(id) => update('datastreamId', id)}
+            busy={busy}
+            invalid={error?.field === 'datastreamId'}
+          />
+          {select('mode', aggregationModes, event ? 'event' : 'sampled')}
         </div>
-        {targetMode === 'existing' && datastream('targetDatastream')}
-        <div className="grid gap-5 sm:grid-cols-3">
-          {select('aggregation', [...aggregationFunctions], true)}
-          {select('bucketInterval', [...bucketIntervals], true)}
-          {input('bucketTimezone', { required: true, hint: 'timezone' })}
-        </div>
+        {event && (
+          <AggregationDatastreamPicker
+            label={fieldLabel('referenceDatastreamId')}
+            description={t('aggregations.hints.reference')}
+            streams={streams}
+            value={form.referenceDatastreamId}
+            onChange={(id) => update('referenceDatastreamId', id)}
+            busy={busy}
+            invalid={error?.field === 'referenceDatastreamId'}
+          />
+        )}
       </fieldset>
-      {createdTarget && (
-        <p
-          role="status"
-          className="rounded-lg bg-success-50 p-3 text-sm text-success-700"
-        >
-          {t('aggregations.target.created', { name: createdTarget.name })}
-        </p>
-      )}
-      {targetMode === 'create' && (
-        <AggregationTargetEditor
-          key={form.sourceDatastream}
-          sourceId={sourceId}
-          datastreamId={form.sourceDatastream}
-          token={token}
-          template={targetTemplate}
-          draft={targetDraft}
-          onTemplate={setTargetTemplate}
-          onChange={changeTarget}
-          busy={busy}
-          errorField={error?.field}
-        />
-      )}
       <fieldset
         className="space-y-4 rounded-lg bg-default-50 p-4"
         disabled={busy}
       >
         <legend className="px-1 font-semibold">
-          {t('aggregations.completeness')}
+          {t('aggregations.quality')}
         </legend>
-        <p className="text-sm text-default-600">
-          {t('aggregations.hints.completeness')}
-        </p>
-        <div className="grid gap-5 sm:grid-cols-3">
-          {input('minObservations', { type: 'number', hint: 'optionalCount' })}
-          {input('expectedObservationInterval', {
-            placeholder: '1 minute',
-            hint: 'cadence',
-          })}
-          {input('maxConsecutiveMissing', {
+        <div className="grid gap-5 sm:grid-cols-2">
+          {input('minInputQuality', {
             type: 'number',
-            hint: 'missingCount',
+            required: true,
+            hint: 'minInputQuality',
           })}
+          {input('forceQuality', { type: 'number', hint: 'forceQuality' })}
         </div>
-        {(form.minObservations.trim() || form.maxConsecutiveMissing.trim()) && (
-          <p className="text-sm text-primary" aria-live="polite">
-            {form.minObservations.trim() &&
-              t('aggregations.minimumSummary', {
-                count: Number(form.minObservations),
-              })}{' '}
-            {form.maxConsecutiveMissing.trim() &&
-              t('aggregations.missingSummary', {
-                count: Number(form.maxConsecutiveMissing),
-                interval: form.expectedObservationInterval || '…',
-              })}
-          </p>
-        )}
+        {check('ignoreQuality', 'ignoreQuality')}
       </fieldset>
+      {!event && (
+        <fieldset
+          className="space-y-4 rounded-lg bg-default-50 p-4"
+          disabled={busy}
+        >
+          <legend className="px-1 font-semibold">
+            {t('aggregations.completeness')}
+          </legend>
+          <p className="text-sm text-default-600">
+            {t('aggregations.hints.completeness')}
+          </p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {input('minCoverage', {
+              type: 'number',
+              placeholder: '0.8',
+              hint: 'minCoverage',
+            })}
+            {input('maxConsecutiveMissing', {
+              type: 'number',
+              hint: 'maxConsecutiveMissing',
+            })}
+          </div>
+        </fieldset>
+      )}
       <details className="rounded-lg border border-default-200 p-4">
         <summary className="cursor-pointer font-semibold">
           {t('aggregations.advanced')}
         </summary>
-        <div className="mt-5 space-y-6">
-          <fieldset className="space-y-4" disabled={busy}>
-            <legend className="mb-3 font-medium">
-              {t('aggregations.processing')}
-            </legend>
-            <div className="grid gap-5 sm:grid-cols-3">
-              {input('conversionFactor', {
-                type: 'number',
-                required: true,
-                hint: 'conversion',
-              })}
-              {select('boundaryMode', ['right_closed', 'left_closed'], true)}
-              {input('bucketsToRecompute', { type: 'number', required: true })}
-            </div>
-            {check('systemTimeIncremental', 'incremental')}
-            {input('systemTimeOverlap', { required: true })}
-          </fieldset>
-          <fieldset
-            className="space-y-4 border-t border-default-200 pt-4"
-            disabled={busy}
-          >
-            <legend className="mb-3 font-medium">
-              {t('aggregations.qualityFilters')}
-            </legend>
-            <p className="text-xs text-default-500">
-              {t('aggregations.hints.quality')}
-            </p>
-            <div className="grid gap-5 sm:grid-cols-2">
-              {input('resultQualityKey', {
-                placeholder: 'code',
-                hint: 'qualityKey',
-              })}
-              {input('resultQualityAllowed', {
-                placeholder: '100, 200, 255',
-                hint: 'qualityAllowed',
-              })}
-              {input('resultQualityMin', { type: 'number' })}
-              {input('resultQualityMax', { type: 'number' })}
-            </div>
-          </fieldset>
-          <fieldset
-            className="space-y-4 border-t border-default-200 pt-4"
-            disabled={busy}
-          >
-            <legend className="mb-3 font-medium">
-              {t('aggregations.availability')}
-            </legend>
-            <p className="text-xs text-default-500">
-              {t('aggregations.hints.availability')}
-            </p>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm">
-                <span>{fieldLabel('availabilityDatastreams')}</span>
-                <select
-                  multiple
-                  size={4}
-                  className={aggregationControl}
-                  value={form.availabilityDatastreams}
-                  disabled={busy}
-                  onChange={(event) =>
-                    update(
-                      'availabilityDatastreams',
-                      Array.from(
-                        event.target.selectedOptions,
-                        (option) => option.value
-                      )
-                    )
-                  }
-                >
-                  {streams.map((stream) => (
-                    <option key={stream.id} value={stream.id}>
-                      {stream.thing ? `${stream.thing} / ` : ''}
-                      {stream.name}
-                    </option>
-                  ))}
-                </select>
-                <Button
-                  size="sm"
-                  variant="light"
-                  className="self-start"
-                  isDisabled={busy || !form.availabilityDatastreams.length}
-                  onPress={() => update('availabilityDatastreams', [])}
-                >
-                  {t('aggregations.clearAvailability')}
-                </Button>
-              </label>
-              <div className="space-y-5">
-                {input('availabilityMaxAge', { placeholder: '5 minutes' })}
-                {select(
-                  'emptyBucketPolicy',
-                  ['missing', 'zero_when_available'],
-                  true
-                )}
-                {input('emptyBucketResultQuality', {
-                  type: 'number',
-                  required: true,
-                })}
-              </div>
-            </div>
-          </fieldset>
-          <fieldset
-            className="space-y-4 border-t border-default-200 pt-4"
-            disabled={busy}
-          >
-            <legend className="mb-3 font-medium">
-              {t('aggregations.scheduling')}
-            </legend>
-            <div className="grid gap-5 sm:grid-cols-3">
-              {input('scheduleInterval', { hint: 'scheduleInterval' })}
-              {input('scheduleDelay', { required: true })}
-              {input('scheduleTimezone', { hint: 'scheduleTimezone' })}
-            </div>
-            {check('fixedSchedule', 'fixedSchedule')}
-          </fieldset>
-        </div>
+        <fieldset className="mt-5 space-y-5" disabled={busy}>
+          <div className="grid gap-5 sm:grid-cols-3">
+            {select('boundaryMode', boundaryModes)}
+            {select('label', labelModes, 'label')}
+            {input('utcOffsetMinutes', {
+              type: 'number',
+              required: true,
+              hint: 'utcOffsetMinutes',
+            })}
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            {input('startTime', {
+              placeholder: '2025-01-01T00:00:00+01:00',
+              hint: 'startTime',
+            })}
+            {input('endTime', {
+              placeholder: '2026-01-01T00:00:00+01:00',
+              hint: 'endTime',
+            })}
+          </div>
+          {input('missingValues', {
+            placeholder: '-999.9',
+            hint: 'missingValues',
+          })}
+        </fieldset>
       </details>
       {check('enabled', 'enabled')}
       {error && (
         <p role="alert" className="text-sm text-danger">
-          {error instanceof AggregationTargetError
-            ? t(
-                error.field === 'unitsReviewed'
-                  ? 'aggregations.target.reviewRequired'
-                  : 'aggregations.target.required',
-                { field: t(`aggregations.target.fields.${error.field}`) }
-              )
-            : t(`aggregations.validation.${error.code}`, {
-                field: fieldLabel(error.field),
-              })}
+          {t(`aggregations.validation.${error.code}`, {
+            field: fieldLabel(error.field),
+          })}
         </p>
       )}
       <div className="flex justify-end gap-2 border-t border-default-200 pt-4">
         <Button variant="light" onPress={onCancel} isDisabled={busy}>
           {t('general.cancel')}
         </Button>
-        <Button
-          type="submit"
-          color="primary"
-          isLoading={busy}
-          isDisabled={
-            !streams.length || (targetMode === 'create' && !targetTemplate)
-          }
-        >
-          {t(
-            targetMode === 'create'
-              ? 'aggregations.target.createAndSchedule'
-              : 'aggregations.create'
-          )}
+        <Button type="submit" color="primary" isLoading={busy}>
+          {t('aggregations.create')}
         </Button>
       </div>
     </form>

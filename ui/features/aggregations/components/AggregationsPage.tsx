@@ -15,21 +15,21 @@ import { useAuth } from '@/context/AuthContext'
 
 import { getDataSourceToken } from '@/lib/dataSourceTokens'
 
+import AggregationDetails from './AggregationDetails'
 import AggregationForm, { aggregationControl } from './AggregationForm'
-import AggregationJobDetails, {
-  jobRunState,
-  jobTimestamp,
-} from './AggregationJobDetails'
 
 import { canManageAggregations } from '../lib/access'
 import { AggregationRequestError, aggregationRequest } from '../lib/client'
 import type {
+  AggregationConfiguration,
   AggregationCreate,
   AggregationDatastream,
-  AggregationJob,
   AggregationSource,
-  AggregationTargetPayload,
 } from '../lib/types'
+
+type Mutation =
+  | { kind: 'create'; payload: AggregationCreate }
+  | { kind: 'toggle' | 'delete'; configuration: AggregationConfiguration }
 
 function AggregationWorkspace({
   source,
@@ -41,14 +41,14 @@ function AggregationWorkspace({
   onBusyChange: (busy: boolean) => void
 }) {
   const { t } = useTranslation()
-  const [jobs, setJobs] = useState<AggregationJob[] | null>(null)
-  const [streams, setStreams] = useState<AggregationDatastream[] | null>(null)
+  const [configurations, setConfigurations] = useState<
+    AggregationConfiguration[] | null
+  >(null)
+  const [streams, setStreams] = useState<AggregationDatastream[]>([])
   const [loading, setLoading] = useState(true)
-  const [catalogLoading, setCatalogLoading] = useState(false)
   const [error, setError] = useState<AggregationRequestError | null>(null)
   const [success, setSuccess] = useState('')
   const [refresh, setRefresh] = useState(0)
-  const [catalogRefresh, setCatalogRefresh] = useState(0)
   const [creating, setCreating] = useState(false)
   const [mutation, setMutation] = useState<number | 'create' | null>(null)
   const [detailId, setDetailId] = useState<number | null>(null)
@@ -77,7 +77,9 @@ function AggregationWorkspace({
     setError(null)
     aggregationRequest(source.id, token, { signal: controller.signal })
       .then((data) => {
-        if (!controller.signal.aborted) setJobs(data.jobs)
+        if (controller.signal.aborted) return
+        setConfigurations(data.configurations)
+        setStreams(data.datastreams)
       })
       .catch((problem) => {
         if (!controller.signal.aborted) setError(problem)
@@ -88,86 +90,79 @@ function AggregationWorkspace({
     return () => controller.abort()
   }, [source.id, token, refresh])
 
-  useEffect(() => {
-    if (!creating || streams !== null) return
-    const controller = new AbortController()
-    setCatalogLoading(true)
-    setError(null)
-    aggregationRequest(source.id, token, {
-      catalog: true,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        if (!controller.signal.aborted) setStreams(data.datastreams)
-      })
-      .catch((problem) => {
-        if (!controller.signal.aborted) setError(problem)
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setCatalogLoading(false)
-      })
-    return () => controller.abort()
-  }, [creating, streams, source.id, token, catalogRefresh])
+  const names = new Map(
+    streams.map((stream) => [
+      stream.id,
+      stream.thing ? `${stream.thing} / ${stream.name}` : stream.name,
+    ])
+  )
+  const streamName = (id: number | null) =>
+    id == null ? '—' : (names.get(String(id)) ?? `#${id}`)
 
-  const mutate = async (
-    payload: AggregationCreate | AggregationJob,
-    target?: AggregationTargetPayload
-  ): Promise<AggregationDatastream | undefined> => {
+  const mutate = async (change: Mutation) => {
     if (mutationLock.current) return
+    if (
+      change.kind === 'delete' &&
+      !window.confirm(
+        t('aggregations.confirmDelete', {
+          name: streamName(change.configuration.datastreamId),
+        })
+      )
+    )
+      return
     mutationLock.current = true
-    const isCreate = !('id' in payload)
     listAbort.current?.abort()
     setLoading(false)
-    setMutation(isCreate ? 'create' : payload.id)
+    setMutation(change.kind === 'create' ? 'create' : change.configuration.id)
     setError(null)
     setSuccess('')
     const controller = new AbortController()
     mutationAbort.current = controller
-    let confirmedTarget: AggregationDatastream | undefined
     try {
-      if (target) {
-        const created = await aggregationRequest(source.id, token, {
-          resource: 'target',
-          method: 'POST',
-          body: { target },
-          signal: controller.signal,
-        })
-        confirmedTarget = created.datastream
-        if (!alive.current) return
-        setStreams((previous) => [
-          ...(previous ?? []).filter(
-            (stream) => stream.id !== confirmedTarget.id
-          ),
-          confirmedTarget,
-        ])
-      }
       const data = await aggregationRequest(source.id, token, {
-        method: isCreate ? 'POST' : 'PATCH',
-        body: isCreate
-          ? {
-              job: {
-                ...payload,
-                ...(confirmedTarget
-                  ? { targetDatastream: confirmedTarget.name }
-                  : {}),
-              },
-            }
-          : { id: payload.id, enabled: !payload.enabled },
+        method:
+          change.kind === 'create'
+            ? 'POST'
+            : change.kind === 'toggle'
+              ? 'PATCH'
+              : 'DELETE',
+        body:
+          change.kind === 'create'
+            ? { configuration: change.payload }
+            : change.kind === 'toggle'
+              ? {
+                  id: change.configuration.id,
+                  enabled: !change.configuration.enabled,
+                }
+              : { id: change.configuration.id },
         signal: controller.signal,
       })
       if (!alive.current) return
-      setJobs((previous) =>
-        [
-          ...(previous ?? []).filter((job) => job.id !== data.job.id),
-          data.job,
-        ].sort((a, b) => a.id - b.id)
-      )
-      if (isCreate) setCreating(false)
-      setSuccess(
-        isCreate ? 'created' : data.job.enabled ? 'resumed' : 'suspended'
-      )
+      if (change.kind === 'delete') {
+        setDetailId(null)
+        setConfigurations((previous) =>
+          (previous ?? []).filter((item) => item.id !== change.configuration.id)
+        )
+        setSuccess('deleted')
+      } else {
+        setConfigurations((previous) =>
+          [
+            ...(previous ?? []).filter(
+              (item) => item.id !== data.configuration.id
+            ),
+            data.configuration,
+          ].sort((a, b) => a.id - b.id)
+        )
+        if (change.kind === 'create') setCreating(false)
+        setSuccess(
+          change.kind === 'create'
+            ? 'created'
+            : data.configuration.enabled
+              ? 'enabled'
+              : 'disabled'
+        )
+      }
       setRefresh((value) => value + 1)
-      return undefined
     } catch (problem) {
       if (alive.current && !controller.signal.aborted)
         setError(problem as AggregationRequestError)
@@ -175,26 +170,22 @@ function AggregationWorkspace({
       mutationLock.current = false
       if (alive.current) setMutation(null)
     }
-    return confirmedTarget
   }
   const busy = mutation !== null
-  const filtered = (jobs ?? []).filter((job) => {
-    const matches =
-      `${job.id} ${job.sourceDatastream.name ?? ''} ${job.targetDatastream.name ?? ''} ${job.aggregation ?? ''}`
+  const filtered = (configurations ?? []).filter(
+    (item) =>
+      `${item.id} ${streamName(item.datastreamId)} ${streamName(item.referenceDatastreamId)}`
         .toLowerCase()
-        .includes(search.toLowerCase())
-    return (
-      matches &&
+        .includes(search.toLowerCase()) &&
       (filter === 'all' ||
         (filter === 'enabled'
-          ? job.enabled
-          : filter === 'suspended'
-            ? !job.enabled
-            : jobRunState(job) === 'failed'))
-    )
-  })
-  const failed = (jobs ?? []).filter(
-    (job) => jobRunState(job) === 'failed'
+          ? item.enabled
+          : filter === 'disabled'
+            ? !item.enabled
+            : !item.initialized))
+  )
+  const pending = (configurations ?? []).filter(
+    (item) => !item.initialized
   ).length
 
   return (
@@ -202,16 +193,18 @@ function AggregationWorkspace({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2 text-sm">
           <Chip variant="flat">
-            {t('aggregations.jobCount', { count: jobs?.length ?? 0 })}
+            {t('aggregations.configurationCount', {
+              count: configurations?.length ?? 0,
+            })}
           </Chip>
           <Chip variant="flat" color="success">
             {t('aggregations.enabledCount', {
-              count: jobs?.filter((job) => job.enabled).length ?? 0,
+              count: configurations?.filter((item) => item.enabled).length ?? 0,
             })}
           </Chip>
-          {!!failed && (
-            <Chip variant="flat" color="danger">
-              {t('aggregations.failedCount', { count: failed })}
+          {!!pending && (
+            <Chip variant="flat" color="warning">
+              {t('aggregations.pendingCount', { count: pending })}
             </Chip>
           )}
         </div>
@@ -227,13 +220,13 @@ function AggregationWorkspace({
           <Button
             size="sm"
             color="primary"
-            isDisabled={busy || jobs === null || creating || loading}
+            isDisabled={busy || configurations === null || creating || loading}
             onPress={() => {
               setCreating(true)
               setSuccess('')
             }}
           >
-            {t('aggregations.newJob')}
+            {t('aggregations.newConfiguration')}
           </Button>
         </div>
       </div>
@@ -243,9 +236,7 @@ function AggregationWorkspace({
           className="rounded-lg border border-danger-200 bg-danger-50 p-4 text-sm text-danger-700"
         >
           <p>{t(`aggregations.errors.${error.code ?? 'request'}`)}</p>
-          {error.detail && error.code !== 'unsupportedCompleteness' && (
-            <p className="mt-1">{error.detail}</p>
-          )}
+          {error.detail && <p className="mt-1">{error.detail}</p>}
           {error.code === 'access' && (
             <NextLink
               className="mt-2 inline-block underline"
@@ -254,7 +245,7 @@ function AggregationWorkspace({
               {t('aggregations.manageLogins')}
             </NextLink>
           )}
-          {jobs !== null && error.code !== 'unsupportedCompleteness' && (
+          {configurations !== null && (
             <p className="mt-1">{t('aggregations.hints.refreshAfterError')}</p>
           )}
         </div>
@@ -268,30 +259,16 @@ function AggregationWorkspace({
         </p>
       )}
       {creating &&
-        (streams === null ? (
-          <div className="rounded-xl border border-default-200 bg-content1 p-5">
-            {catalogLoading ? (
-              <Spinner label={t('aggregations.loadingDatastreams')} />
-            ) : (
-              <div className="flex gap-2">
-                <Button onPress={() => setCatalogRefresh((value) => value + 1)}>
-                  {t('aggregations.retry')}
-                </Button>
-                <Button variant="light" onPress={() => setCreating(false)}>
-                  {t('general.cancel')}
-                </Button>
-              </div>
-            )}
-          </div>
-        ) : streams.length ? (
+        (streams.length ? (
           <AggregationForm
             streams={streams}
-            sourceId={source.id}
-            token={token}
+            configured={
+              new Set(
+                (configurations ?? []).map((item) => String(item.datastreamId))
+              )
+            }
             busy={busy}
-            onCreate={async (payload, target) => {
-              return await mutate(payload, target)
-            }}
+            onCreate={(payload) => void mutate({ kind: 'create', payload })}
             onCancel={() => setCreating(false)}
           />
         ) : (
@@ -304,7 +281,7 @@ function AggregationWorkspace({
         ))}
       <section
         className="overflow-hidden rounded-xl border border-default-200 bg-content1 shadow-sm"
-        aria-label={t('aggregations.jobs')}
+        aria-label={t('aggregations.configurations')}
         aria-busy={loading}
       >
         <div className="flex flex-wrap items-end gap-3 border-b border-default-200 p-4">
@@ -323,7 +300,7 @@ function AggregationWorkspace({
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             >
-              {['all', 'enabled', 'suspended', 'failed'].map((value) => (
+              {['all', 'enabled', 'disabled', 'pending'].map((value) => (
                 <option key={value} value={value}>
                   {t(`aggregations.filters.${value}`)}
                 </option>
@@ -336,19 +313,20 @@ function AggregationWorkspace({
             <Spinner size="sm" label={t('aggregations.loading')} />
           </div>
         )}
-        {jobs !== null && (
+        {configurations !== null && (
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">{t('aggregations.jobs')}</caption>
+                <caption className="sr-only">
+                  {t('aggregations.configurations')}
+                </caption>
                 <thead className="bg-default-50 text-xs text-default-600">
                   <tr>
                     {[
-                      'datastreams',
-                      'calculation',
+                      'datastream',
+                      'modeColumn',
+                      'qualityColumn',
                       'status',
-                      'lastRun',
-                      'nextRunAt',
                       'actions',
                     ].map((column) => (
                       <th
@@ -356,122 +334,113 @@ function AggregationWorkspace({
                         scope="col"
                         className="px-4 py-3 font-medium"
                       >
-                        {t(`aggregations.${column}`)}
+                        {t(`aggregations.columns.${column}`)}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-default-100">
-                  {filtered.map((job) => {
-                    const state = jobRunState(job)
-                    return (
-                      <tr
-                        key={job.id}
-                        className="align-top hover:bg-default-50"
+                  {filtered.map((item) => (
+                    <tr key={item.id} className="align-top hover:bg-default-50">
+                      <th
+                        scope="row"
+                        className="min-w-48 px-4 py-4 font-normal"
                       >
-                        <th
-                          scope="row"
-                          className="min-w-48 px-4 py-4 font-normal"
-                        >
-                          <span className="block font-medium">
-                            {job.sourceDatastream.name ??
-                              `#${job.sourceDatastream.id}`}
+                        <span className="block font-medium">
+                          {streamName(item.datastreamId)}
+                        </span>
+                        <span className="mt-1 block text-xs text-default-400">
+                          #{item.id}
+                        </span>
+                      </th>
+                      <td className="px-4 py-4">
+                        <span className="block whitespace-nowrap">
+                          {t(`aggregations.options.mode.${item.mode}`)}
+                        </span>
+                        {item.mode === 'event' && (
+                          <span className="mt-1 block text-xs text-default-500">
+                            {t('aggregations.referenceShort', {
+                              name: streamName(item.referenceDatastreamId),
+                            })}
                           </span>
-                          <span className="mt-1 block text-default-500">
-                            →{' '}
-                            {job.targetDatastream.name ??
-                              `#${job.targetDatastream.id}`}
-                          </span>
-                          <span className="mt-1 block text-xs text-default-400">
-                            #{job.id}
-                          </span>
-                        </th>
-                        <td className="px-4 py-4">
-                          <span className="block whitespace-nowrap">
-                            {t(`aggregations.options.${job.aggregation}`)}
-                          </span>
-                          <span className="mt-1 block whitespace-nowrap text-default-500">
-                            {t(`aggregations.options.${job.bucketInterval}`)}
-                          </span>
-                          <span className="mt-1 block text-xs text-default-400">
-                            {job.bucketTimezone}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
+                        )}
+                        {item.mode === 'sampled' &&
+                          item.minCoverage != null && (
+                            <span className="mt-1 block text-xs text-default-500">
+                              {t('aggregations.coverageShort', {
+                                value: Math.round(item.minCoverage * 100),
+                              })}
+                            </span>
+                          )}
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-4">
+                        {item.ignoreQuality
+                          ? t('aggregations.qualityIgnored')
+                          : t('aggregations.qualityMin', {
+                              value: item.minInputQuality,
+                            })}
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-wrap gap-1">
                           <Chip
                             size="sm"
                             variant="flat"
-                            color={job.enabled ? 'success' : 'default'}
+                            color={item.enabled ? 'success' : 'default'}
                           >
                             {t(
-                              job.enabled
+                              item.enabled
                                 ? 'aggregations.filters.enabled'
-                                : 'aggregations.filters.suspended'
+                                : 'aggregations.filters.disabled'
                             )}
                           </Chip>
-                        </td>
-                        <td className="px-4 py-4">
                           <Chip
                             size="sm"
                             variant="flat"
-                            color={
-                              state === 'failed'
-                                ? 'danger'
-                                : state === 'success'
-                                  ? 'success'
-                                  : 'default'
+                            color={item.initialized ? 'primary' : 'warning'}
+                          >
+                            {t(
+                              item.initialized
+                                ? 'aggregations.initialized'
+                                : 'aggregations.filters.pending'
+                            )}
+                          </Chip>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex gap-1">
+                          <Button
+                            size="sm"
+                            variant="light"
+                            onPress={() => setDetailId(item.id)}
+                            aria-label={t('aggregations.configurationDetails', {
+                              id: item.id,
+                            })}
+                          >
+                            {t('aggregations.details')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="flat"
+                            color={item.enabled ? 'default' : 'primary'}
+                            isDisabled={busy || loading}
+                            isLoading={mutation === item.id}
+                            onPress={() =>
+                              void mutate({
+                                kind: 'toggle',
+                                configuration: item,
+                              })
                             }
                           >
-                            {state === 'other'
-                              ? job.lastRunStatus
-                              : t(`aggregations.runStates.${state}`)}
-                          </Chip>
-                          <span className="mt-2 block whitespace-nowrap text-xs text-default-500">
-                            {jobTimestamp(job.lastRunStartedAt)}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-4 text-xs text-default-500">
-                          {job.enabled ? jobTimestamp(job.nextRunAt) : '—'}
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex gap-1">
-                            <Button
-                              size="sm"
-                              variant="light"
-                              onPress={() => setDetailId(job.id)}
-                              aria-label={t('aggregations.jobDetails', {
-                                id: job.id,
-                              })}
-                            >
-                              {t('aggregations.details')}
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="flat"
-                              color={job.enabled ? 'default' : 'primary'}
-                              isDisabled={busy || loading}
-                              isLoading={mutation === job.id}
-                              aria-label={t(
-                                job.enabled
-                                  ? 'aggregations.suspendJob'
-                                  : 'aggregations.resumeJob',
-                                { id: job.id }
-                              )}
-                              onPress={() => {
-                                void mutate(job)
-                              }}
-                            >
-                              {t(
-                                job.enabled
-                                  ? 'aggregations.suspend'
-                                  : 'aggregations.resume'
-                              )}
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
+                            {t(
+                              item.enabled
+                                ? 'aggregations.disable'
+                                : 'aggregations.enable'
+                            )}
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -479,12 +448,12 @@ function AggregationWorkspace({
               <div className="px-5 py-12 text-center">
                 <p className="font-medium">
                   {t(
-                    jobs.length
+                    configurations.length
                       ? 'aggregations.noMatches'
                       : 'aggregations.empty'
                   )}
                 </p>
-                {!jobs.length && (
+                {!configurations.length && (
                   <p className="mt-2 text-sm text-default-500">
                     {t('aggregations.emptyHint')}
                   </p>
@@ -492,13 +461,20 @@ function AggregationWorkspace({
               </div>
             )}
             <p className="border-t border-default-100 px-4 py-3 text-xs text-default-500">
-              {t('aggregations.utcHint')}
+              {t('aggregations.serviceHint')}
             </p>
           </>
         )}
       </section>
-      <AggregationJobDetails
-        job={jobs?.find((job) => job.id === detailId) ?? null}
+      <AggregationDetails
+        configuration={
+          configurations?.find((item) => item.id === detailId) ?? null
+        }
+        streamName={streamName}
+        busy={busy || loading}
+        onDelete={(configuration) =>
+          void mutate({ kind: 'delete', configuration })
+        }
         onClose={() => setDetailId(null)}
       />
     </div>

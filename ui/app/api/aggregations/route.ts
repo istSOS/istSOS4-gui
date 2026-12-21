@@ -1,23 +1,31 @@
 import {
   AggregationError,
   aggregationBody,
+  aggregationCollection,
   aggregationContext,
   aggregationDatastreams,
   aggregationFailure,
   aggregationUpstream,
 } from '@/server/aggregations'
 
+const configurationId = (body: Record<string, unknown>) => {
+  if (!Number.isSafeInteger(body.id) || Number(body.id) < 1)
+    throw new AggregationError('request', 400)
+  return Number(body.id)
+}
+
 export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams
     const context = await aggregationContext(request, params.get('sourceId'))
-    const data = await aggregationUpstream(context, 'AggregationJobs')
-    if (!Array.isArray(data.value)) throw new AggregationError('response', 502)
+    const configurations = await aggregationCollection(
+      context,
+      'Aggregations',
+      ''
+    )
     return Response.json({
-      jobs: data.value,
-      ...(params.get('catalog') === '1'
-        ? { datastreams: await aggregationDatastreams(context) }
-        : {}),
+      configurations,
+      datastreams: await aggregationDatastreams(context),
     })
   } catch (error) {
     return aggregationFailure(error)
@@ -28,15 +36,19 @@ export async function POST(request: Request) {
   try {
     const body = await aggregationBody(request)
     const context = await aggregationContext(request, body.sourceId)
-    if (!body.job || typeof body.job !== 'object' || Array.isArray(body.job))
-      throw new AggregationError('request', 400)
-    const job = await aggregationUpstream(
-      context,
-      'AggregationJobs',
-      'POST',
-      body.job
+    if (
+      !body.configuration ||
+      typeof body.configuration !== 'object' ||
+      Array.isArray(body.configuration)
     )
-    return Response.json({ job }, { status: 201 })
+      throw new AggregationError('request', 400)
+    const configuration = await aggregationUpstream(
+      context,
+      'Aggregations',
+      'POST',
+      body.configuration
+    )
+    return Response.json({ configuration }, { status: 201 })
   } catch (error) {
     return aggregationFailure(error)
   }
@@ -45,20 +57,37 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const body = await aggregationBody(request)
-    if (
-      !Number.isSafeInteger(body.id) ||
-      Number(body.id) < 1 ||
-      typeof body.enabled !== 'boolean'
-    )
+    const id = configurationId(body)
+    if (typeof body.enabled !== 'boolean')
       throw new AggregationError('request', 400)
     const context = await aggregationContext(request, body.sourceId)
-    const job = await aggregationUpstream(
+    const configuration = await aggregationUpstream(
       context,
-      `AggregationJobs(${body.id})`,
+      `Aggregations(${id})`,
       'PATCH',
       { enabled: body.enabled }
     )
-    return Response.json({ job })
+    return Response.json({ configuration })
+  } catch (error) {
+    return aggregationFailure(error)
+  }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const body = await aggregationBody(request)
+    const id = configurationId(body)
+    const context = await aggregationContext(request, body.sourceId)
+    await aggregationUpstream(
+      context,
+      `Aggregations(${id})`,
+      'DELETE',
+      undefined,
+      {
+        allowEmpty: true,
+      }
+    )
+    return Response.json({ deleted: true })
   } catch (error) {
     return aggregationFailure(error)
   }

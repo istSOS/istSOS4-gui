@@ -1,7 +1,7 @@
 import { decodeTokenPayload, isTokenExpired } from '@/lib/auth'
 
 // Navigation only. Every server request also goes through the backend's
-// authenticated, administrator-only AggregationJobs endpoint.
+// authenticated, administrator-only Aggregations endpoint.
 export function canManageAggregations(
   token: string | null | undefined,
   authorizationEnabled: boolean

@@ -49,7 +49,6 @@ export async function aggregationContext(request: Request, sourceId: unknown) {
     throw new AggregationError('access', token ? 403 : 401)
   return {
     endpoint: source.apiRoot.replace(/\/+$/, ''),
-    networkEnabled: source.networkEnabled === true,
     headers:
       source.authorizationEnabled && token
         ? { Authorization: `Bearer ${token}` }
@@ -59,12 +58,6 @@ export async function aggregationContext(request: Request, sourceId: unknown) {
 }
 
 type Context = Awaited<ReturnType<typeof aggregationContext>>
-
-const COMPLETENESS_KEYS = new Set([
-  'minObservations',
-  'expectedObservationInterval',
-  'maxConsecutiveMissing',
-])
 
 export async function aggregationUpstream(
   context: Context,
@@ -87,28 +80,15 @@ export async function aggregationUpstream(
   })
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    const invalidKeys =
-      typeof data?.message === 'string'
-        ? /^Invalid keys in payload:\s*([\w,\s]+)\.?$/
-            .exec(data.message)?.[1]
-            .split(',')
-            .map((key) => key.trim())
-        : undefined
-    const unsupportedCompleteness =
-      method === 'POST' &&
-      path === 'AggregationJobs' &&
-      [400, 422].includes(response.status) &&
-      invalidKeys?.length &&
-      invalidKeys.every((key) => COMPLETENESS_KEYS.has(key))
     const code =
       response.status === 401 || response.status === 403
         ? 'access'
-        : response.status === 404 || response.status === 503
-          ? 'unsupported'
-          : response.status === 409
-            ? 'duplicate'
-            : unsupportedCompleteness
-              ? 'unsupportedCompleteness'
+        : response.status === 404 && path.startsWith('Aggregations(')
+          ? 'notFound'
+          : response.status === 404 || response.status === 503
+            ? 'unsupported'
+            : response.status === 409
+              ? 'duplicate'
               : 'request'
     // Show controlled validation errors, never upstream stack traces or URLs.
     const detail =
@@ -117,8 +97,7 @@ export async function aggregationUpstream(
         : undefined
     throw new AggregationError(code, response.status, detail)
   }
-  if (!data && options.allowEmpty)
-    return { location: response.headers.get('location') }
+  if (!data && options.allowEmpty) return {}
   if (!data || typeof data !== 'object')
     throw new AggregationError('response', 502)
   return data
@@ -127,7 +106,7 @@ export async function aggregationUpstream(
 export async function aggregationDatastreams(
   context: Context
 ): Promise<AggregationDatastream[]> {
-  // The route must authenticate through AggregationJobs before reading this
+  // The route must authenticate through Aggregations before reading this
   // catalog; public Datastream reads alone do not verify administrator access.
   const rows = await aggregationCollection(
     context,
@@ -154,18 +133,13 @@ export async function aggregationDatastreams(
 
 export async function aggregationCollection(
   context: Context,
-  collection:
-    | 'Datastreams'
-    | 'Things'
-    | 'Sensors'
-    | 'ObservedProperties'
-    | 'Networks',
+  collection: 'Datastreams' | 'Aggregations',
   query: string
 ): Promise<Array<Record<string, unknown>>> {
   const rows: Array<Record<string, unknown>> = []
   const visited = new Set<string>()
   const base = new URL(`${context.endpoint}/`)
-  let path: string | null = `${collection}?${query}&$top=1000`
+  let path: string | null = `${collection}?${query ? `${query}&` : ''}$top=1000`
   while (path) {
     if (visited.has(path)) throw new AggregationError('response', 502)
     visited.add(path)
