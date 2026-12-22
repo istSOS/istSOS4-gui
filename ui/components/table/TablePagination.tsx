@@ -26,13 +26,13 @@ export default function TablePagination({
         classNames={{
           base: 'p-0 gap-1',
           wrapper: 'p-0 gap-1',
-          item: 'min-w-6 h-6 px-0 text-xs leading-4 cursor-pointer',
-          prev: 'min-w-6 h-6 px-0 cursor-pointer',
-          next: 'min-w-6 h-6 px-0 cursor-pointer',
-          cursor: 'min-w-6 h-6 cursor-pointer',
+          item: 'min-w-5 h-5 px-0 text-[11px] leading-4 cursor-pointer',
+          prev: 'min-w-5 h-5 px-0 cursor-pointer',
+          next: 'min-w-5 h-5 px-0 cursor-pointer',
+          cursor: 'min-w-5 h-5 text-[11px] cursor-pointer',
         }}
       />
-      <span className="text-small text-default-400">{total}</span>
+      <span className="text-xs text-default-400">{total}</span>
     </div>
   )
 }
