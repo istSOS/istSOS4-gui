@@ -7,8 +7,6 @@ const { test } = require('node:test')
 const catalog = require('../../../config/fixtures/resultQuality.json')
 process.env.RESULT_QUALITY_CODES = JSON.stringify(catalog)
 process.env.RESULT_QUALITY_BITMASK_ENABLED = 'true'
-const description = (code) =>
-  catalog.find((flag) => flag.code === code).description.en
 const ts = require('typescript')
 const echarts = require('echarts')
 
@@ -41,6 +39,9 @@ function mount(context, initial = {}) {
   let refIndex, effectIndex, chart
   const t = (key) => key
   const hooks = {
+    useState(value) {
+      return [value, () => {}]
+    },
     useSyncExternalStore(_subscribe, getSnapshot) {
       return getSnapshot()
     },
@@ -446,22 +447,6 @@ test('empty and duplicate-time data keep a valid time window', (t) => {
   }
 })
 
-function pointTooltip(chart, row, draftValue = row.result) {
-  return chart.getOption().tooltip[0].formatter([
-    { seriesName: 'qc.original', value: [row.ts, row.result, row.key] },
-    { seriesName: 'qc.draft', value: [row.ts, draftValue, row.key] },
-    { seriesName: 'qc.workflow.proposed', value: [row.ts, 65] },
-  ])
-}
-
-function tooltipTable(html) {
-  return [...html.matchAll(/<tr>(.*?)<\/tr>/gs)].map((row) =>
-    [...row[1].matchAll(/<t[hd]\b[^>]*>(.*?)<\/t[hd]>/gs)].map(
-      (cell) => cell[1]
-    )
-  )
-}
-
 test('drift preview breaks between sampled points from different corrected runs', (t) => {
   const { series } = mount(t, {
     preview: { 49: 63, 50: 65 },
@@ -471,151 +456,6 @@ test('drift preview breaks between sampled points from different corrected runs'
   const right = proposal.data.findIndex((point) => point[2] === '50')
   assert.deepEqual(proposal.data[right - 1], [rows[50].ts, null, null])
   assert.equal(proposal.symbol(proposal.data[right]), 'circle')
-})
-
-test('inspect tooltip hides proposed values and decodes recorded quality', (t) => {
-  const { chart } = mount(t, {
-    constraints: [
-      { type: 'flagRange' },
-      { type: 'flagConstants' },
-      { type: 'flagZScore' },
-    ],
-  })
-  const text = pointTooltip(chart, rows[50])
-  assert.ok(!text.includes('qc.workflow.proposed'))
-  assert.equal(chart.getOption().tooltip[0].renderMode, 'html')
-  assert.deepEqual(tooltipTable(text), [
-    ['', 'qc.original', 'qc.draft'],
-    ['qc.value', String(rows[50].result), String(rows[50].result)],
-    ['qc.workflow.tests.flagRange', 'qc.passed', 'qc.passed'],
-    ['qc.workflow.tests.flagConstants', 'qc.passed', 'qc.passed'],
-    ['qc.workflow.tests.flagZScore', 'qc.passed', 'qc.passed'],
-    ['qc.data_state_label', 'qc.data_state.raw', 'qc.data_state.raw'],
-    ['qc.human_review', 'qc.not_reviewed', 'qc.not_reviewed'],
-    ['qc.quality', 'qc.verdict.pass (255)', 'qc.verdict.pass (255)'],
-  ])
-})
-
-test('tooltip includes proposals only for previewed points and clears them afterward', (t) => {
-  const { chart, render } = mount(t, { preview: { 50: 65 } })
-  assert.deepEqual(tooltipTable(pointTooltip(chart, rows[50])).at(-1), [
-    'qc.workflow.proposed',
-    '—',
-    '65',
-  ])
-  assert.ok(!pointTooltip(chart, rows[49]).includes('qc.workflow.proposed'))
-  render({ preview: undefined })
-  assert.ok(!pointTooltip(chart, rows[50]).includes('qc.workflow.proposed'))
-})
-
-test('a preview replacing a missing observation still has a tooltip', (t) => {
-  const row = { ...rows[50], result: null }
-  const { chart, series } = mount(t, {
-    rows: [row],
-    preview: { 50: 65 },
-  })
-  const point = series('qc-proposed').option.data[0]
-  const text = chart
-    .getOption()
-    .tooltip[0].formatter([
-      { seriesName: 'qc.workflow.proposed', value: point },
-    ])
-  assert.deepEqual(tooltipTable(text).at(-1), [
-    'qc.workflow.proposed',
-    '—',
-    '65',
-  ])
-})
-
-test('tooltip distinguishes failed and stale draft checks from original quality', (t) => {
-  const { chart } = mount(t, {
-    drafts: { 50: { result: 80, resultQuality: 251, staleSlots: [2] } },
-  })
-  const table = tooltipTable(pointTooltip(chart, rows[50], 80))
-  assert.deepEqual(
-    table.find((row) => row[0] === 'qc.value'),
-    ['qc.value', String(rows[50].result), '80']
-  )
-  assert.deepEqual(
-    table.find((row) => row[0] === 'qc.quality'),
-    ['qc.quality', 'qc.verdict.pass (255)', 'qc.verdict.stale (251)']
-  )
-  assert.deepEqual(
-    table.find((row) => row[0] === 'qc.check 1'),
-    ['qc.check 1', 'qc.passed', 'qc.failed']
-  )
-  assert.deepEqual(
-    table.find((row) => row[0] === 'qc.check 2'),
-    ['qc.check 2', 'qc.passed', 'qc.needs_check']
-  )
-})
-
-test('tooltip describes service codes and avoids decoding unconfirmed quality', (t) => {
-  const row = { ...rows[50], resultQuality: 310 }
-  const { chart, render } = mount(t, {
-    rows: [row],
-    encoded: false,
-    originalEncoded: false,
-    serviceMode: true,
-  })
-  let text = pointTooltip(chart, row)
-  assert.deepEqual(tooltipTable(text).at(-1), [
-    'qc.quality',
-    `${description(310)} (310)`,
-    `${description(310)} (310)`,
-  ])
-  assert.ok(!text.includes('qc.data_state_label'))
-  render({ serviceMode: false, rows: [{ ...row, resultQuality: 255 }] })
-  text = pointTooltip(chart, row)
-  assert.deepEqual(tooltipTable(text).at(-1), [
-    'qc.quality',
-    'qc.verdict.unknown (255)',
-    'qc.verdict.unknown (255)',
-  ])
-  assert.ok(!text.includes('qc.data_state_label'))
-  render({ rows: [{ ...row, resultQuality: null }] })
-  assert.ok(pointTooltip(chart, row).includes('qc.explain.no_quality'))
-})
-
-test('tooltip explains legacy categories within a bitmask stream without invented outcomes', (t) => {
-  const row = { ...rows[50], resultQuality: 208 }
-  const { chart, render } = mount(t, { rows: [row] })
-  for (const code of [
-    100, 110, 120, 132, 208, 210, 220, 230, 310, 312, 313, 320, 321, 322, 323,
-    330, 332, 333,
-  ]) {
-    render({ rows: [{ ...row, resultQuality: code }] })
-    const table = tooltipTable(pointTooltip(chart, row))
-    assert.deepEqual(table.at(-1), [
-      'qc.quality',
-      `${description(code)} (${code})`,
-      `${description(code)} (${code})`,
-    ])
-    for (const [, original, draft] of table.filter(
-      ([label]) =>
-        label.startsWith('qc.check ') ||
-        ['qc.data_state_label', 'qc.human_review'].includes(label)
-    )) {
-      assert.equal(original, 'qc.verdict.unknown')
-      assert.equal(draft, 'qc.verdict.unknown')
-    }
-  }
-})
-
-test('HTML tooltip escapes check names, quality values, and units', (t) => {
-  const row = { ...rows[50], resultQuality: '<script>alert(1)</script>' }
-  const { chart } = mount(t, {
-    rows: [row],
-    constraints: [{ type: '<img src=x onerror=alert(1)>' }],
-    unit: '<b>°C</b>',
-  })
-  const html = pointTooltip(chart, row)
-  assert.ok(!html.includes('<script>'))
-  assert.ok(!html.includes('<img'))
-  assert.ok(!html.includes('<b>'))
-  assert.ok(html.includes('&lt;script&gt;'))
-  assert.ok(html.includes('&lt;img'))
-  assert.ok(html.includes('&lt;b&gt;°C&lt;/b&gt;'))
 })
 
 test('QC uses the shared magenta selection marker and white outline across draft updates', (t) => {
@@ -703,7 +543,7 @@ test('QC plots aggregate zero values and selection at the interval end while sho
     resultQuality: 210,
     scope: 'window',
   }
-  const { chart, series } = mount(t, {
+  const { series } = mount(t, {
     rows: [row],
     selected: [row.key],
     utcOffset: 60,
@@ -716,11 +556,6 @@ test('QC plots aggregate zero values and selection at the interval end while sho
     assert.equal(point[0], end)
     assert.equal(point[1], 0)
   }
-  const tooltip = pointTooltip(chart, row)
-  assert.ok(
-    tooltip.includes('2026-11-03T15:30:00+01:00/2026-11-03T15:40:00+01:00')
-  )
-  assert.ok(tooltip.includes('210'))
 })
 
 test('bounded viewport retains full axes and manual zoom while replacing numerical samples', (context) => {
@@ -792,7 +627,8 @@ test('correction chart forwards Shift, Ctrl and Cmd for clicks and selection dra
       onRangeSelect: (_start, _end, mode) => modes.push(mode),
     },
   })
-  const chartNode = app.render().props.children
+  // Legend chips first, then the chart node.
+  const chartNode = app.render().props.children.at(-1)
   for (const event of [
     {},
     { shiftKey: true },

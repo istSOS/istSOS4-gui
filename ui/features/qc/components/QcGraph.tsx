@@ -1,29 +1,25 @@
 'use client'
 
 import * as echarts from 'echarts'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { SELECTION_COLOR, brushToolStyle } from '../../../lib/chartSelection'
-import { hoverTooltipTool, resetZoomTool } from '../../../lib/chartToolbar'
+import {
+  attachToolboxTooltip,
+  hoverTooltipTool,
+  resetZoomTool,
+} from '../../../lib/chartToolbar'
 import { plotTooltipPreference } from '../../../lib/plotTooltipPreference'
 import { selectBrushRows } from '../../observations/lib/plotSelection'
 import {
   VERDICT_COLORS,
   type Verdict,
-  checkStatus,
-  dataStatus,
-  fitsMask,
-  humanStatus,
   isMissing,
   maskVerdict,
   numericValue,
-  parseMask,
-  rawText,
-  slotState,
 } from '../lib/bitmask'
 import { changed, rowValue } from '../lib/model'
-import { qualityFlagDescription } from '../lib/qualityFlags'
 import { selectionZoom } from '../lib/selectionZoom'
 import {
   chartTimeLabel,
@@ -49,16 +45,9 @@ const verdicts = Object.keys(VERDICT_COLORS) as Verdict[]
 // Changing selection must not move the curves between progressive canvas
 // layers. The editor bounds the data to 20,000 observations.
 const markerRendering = { progressive: 0, progressiveThreshold: Infinity }
-const escapeHtml = (value: string) =>
-  value.replace(
-    /[&<>"']/g,
-    (character) =>
-      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
-        character
-      ]!
-  )
-
 const GRID_LEFT = 80
+// Theme primary, as in the observations chart (#rrggbb: alpha appended).
+const PRIMARY = '#008374'
 const GRID_RIGHT = 35
 const CONNECTOR_SPACING_PX = 4
 type Connector = [number, number | null, number | null]
@@ -109,6 +98,7 @@ export default function QcGraph({
   preview,
   previewRuns,
   unit,
+  property,
   editing = false,
   viewport,
 }: {
@@ -127,6 +117,7 @@ export default function QcGraph({
   preview?: Record<string, number | null>
   previewRuns?: Record<string, number>
   unit?: string
+  property?: string
   /** Correction step: tooltips open on click only, never on hover. */
   editing?: boolean
 }) {
@@ -142,6 +133,8 @@ export default function QcGraph({
     hoverTooltipsRef.current = hoverTooltips
   }, [hoverTooltips])
   const chartRef = useRef<echarts.EChartsType | null>(null)
+  // Series hidden from the chip legend; survives option rebuilds.
+  const [hidden, setHidden] = useState<Set<string>>(new Set())
   const zoomRef = useRef<{ series: string; selection: string } | null>(null)
   const onSelectRef = useRef(onSelect)
   const modifiersEnabled = useRef(selectionModifiers)
@@ -167,6 +160,7 @@ export default function QcGraph({
     if (!node.current) return
     const chart = echarts.init(node.current)
     chartRef.current = chart
+    const detachTooltip = attachToolboxTooltip(chart)
     zoomRef.current = null
     const resize = new ResizeObserver(() => {
       chart.resize()
@@ -238,6 +232,7 @@ export default function QcGraph({
     })
     return () => {
       resize.disconnect()
+      detachTooltip()
       chart.dispose()
       chartRef.current = null
     }
@@ -256,43 +251,6 @@ export default function QcGraph({
     const editedRows = rows.filter(
       (row) => drafts[row.key] && changed(row, drafts[row.key])
     )
-    const rowsByKey = new Map(rows.map((row) => [row.key, row]))
-    const qualityDetails = (row: QcRow, useDraft: boolean) => {
-      const draft = useDraft ? rowValue(row, drafts) : undefined
-      const raw = draft ? draft.resultQuality : row.resultQuality
-      const canDecode = useDraft ? encoded : originalEncoded
-      const description = qualityFlagDescription(raw, t)
-      const summary =
-        raw == null
-          ? t('qc.explain.no_quality')
-          : serviceMode || description
-            ? description || t('qc.workflow.unknown_code')
-            : t(
-                `qc.verdict.${canDecode ? maskVerdict(raw, checkCount, draft?.staleSlots) : 'unknown'}`
-              )
-      const mask =
-        !serviceMode && canDecode && fitsMask(raw, checkCount)
-          ? parseMask(raw)
-          : null
-      const unknown = t('qc.verdict.unknown')
-      return {
-        summary: `${summary} (${rawText(raw)})`,
-        pending: !!draft?.qualityPending,
-        dataState:
-          mask === null ? unknown : t(`qc.data_state.${dataStatus(mask)}`),
-        checks: Array.from({ length: checkCount }, (_, index) =>
-          draft?.staleSlots.includes(index + 1)
-            ? t('qc.needs_check')
-            : mask === null
-              ? unknown
-              : t(`qc.${checkStatus(slotState(mask, index + 1))}`)
-        ),
-        humanReview:
-          mask === null
-            ? unknown
-            : t(`qc.${humanStatus(slotState(mask, checkCount + 1))}`),
-      }
-    }
     connectorsRef.current = editedRows.map((row) => [
       row.ts,
       point(row, false)[1],
@@ -437,8 +395,12 @@ export default function QcGraph({
       // including when a selection changes the zoomed time/value extents.
       hoverLayerThreshold: Infinity,
       useUTC: true,
+      // Same look as the observations chart: theme axis lines, faint grid,
+      // icon titles below the toolbox, rounded tooltip.
       legend: {
-        top: 2,
+        // Drawn as chips above the chart. Rebuilds merge into it (only series
+        // are replaced), so hidden series stay hidden.
+        show: false,
         data: [
           t('qc.original'),
           t('qc.draft'),
@@ -452,7 +414,7 @@ export default function QcGraph({
         {
           left: GRID_LEFT,
           right: GRID_RIGHT,
-          top: 38,
+          top: 40, // Below the toolbox row, clear of the data.
           bottom: encoded || viewport ? 80 : 25,
         },
         { left: GRID_LEFT, right: GRID_RIGHT, height: 36, bottom: 27 },
@@ -460,6 +422,9 @@ export default function QcGraph({
       toolbox: {
         right: 12,
         top: 0,
+        // Titles as the app's hover chip (attachToolboxTooltip).
+        showTitle: false,
+        emphasis: { iconStyle: { borderColor: PRIMARY } },
         feature: {
           myResetZoom: resetZoomTool(t('qc.zoom_reset'), resetZoom),
           myHoverTooltips: {
@@ -503,82 +468,19 @@ export default function QcGraph({
           !editing && hoverTooltipsRef.current ? 'mousemove|click' : 'click',
         renderMode: 'html',
         confine: true,
-        formatter: (params: unknown) => {
-          const items = (Array.isArray(params) ? params : [params]) as Array<{
-            seriesName?: string
-            value?: unknown
-          }>
-          const rowKey = items
-            .map((item) =>
-              Array.isArray(item.value) ? item.value[2] : undefined
-            )
-            .find((key) => typeof key === 'string' && rowsByKey.has(key))
-          const row =
-            typeof rowKey === 'string' ? rowsByKey.get(rowKey) : undefined
-          if (!row) return ''
-          const original = qualityDetails(row, false)
-          const draft = qualityDetails(row, true)
-          const value = (raw: unknown) => (isMissing(raw) ? '—' : rawText(raw))
-          const tableRows: [string, string, string][] = [
-            [
-              `${t('qc.value')}${unit ? ` (${unit})` : ''}`,
-              value(row.result),
-              value(rowValue(row, drafts).result),
-            ],
-          ]
-          if (!serviceMode && (encoded || originalEncoded)) {
-            for (let index = 0; index < checkCount; index++) {
-              const constraint = constraints?.[index]
-              const name = constraint
-                ? t(`qc.workflow.tests.${constraint.type}`, {
-                    defaultValue: constraint.type,
-                  })
-                : `${t('qc.check')} ${index + 1}`
-              tableRows.push([
-                name,
-                original.checks[index],
-                draft.checks[index],
-              ])
-            }
-            tableRows.push(
-              [t('qc.data_state_label'), original.dataState, draft.dataState],
-              [t('qc.human_review'), original.humanReview, draft.humanReview]
-            )
-          }
-          tableRows.push([t('qc.quality'), original.summary, draft.summary])
-          if (original.pending || draft.pending)
-            tableRows.push([
-              t('qc.workflow.flag_pending'),
-              original.pending ? t('qc.explain.yes') : '—',
-              draft.pending ? t('qc.explain.yes') : '—',
-            ])
-          if (preview && Object.hasOwn(preview, row.key))
-            tableRows.push([
-              t('qc.workflow.proposed'),
-              '—',
-              value(preview[row.key]),
-            ])
-          const cellStyle =
-            'padding:4px 8px;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere;max-width:200px'
-          return `<table style="border-collapse:collapse;font-variant-numeric:tabular-nums">
-            <caption style="text-align:left;padding:0 8px 8px;font-weight:600">${escapeHtml(formatObservationTime(row.time, utcOffset))}</caption>
-            <thead><tr><th></th><th scope="col" style="${cellStyle}">${escapeHtml(t('qc.original'))}</th><th scope="col" style="${cellStyle}">${escapeHtml(t('qc.draft'))}</th></tr></thead>
-            <tbody>${tableRows
-              .map(
-                ([label, originalValue, draftValue]) =>
-                  `<tr><th scope="row" style="${cellStyle};font-weight:500">${escapeHtml(label)}</th><td style="${cellStyle}">${escapeHtml(originalValue)}</td><td style="${cellStyle}">${escapeHtml(draftValue)}</td></tr>`
-              )
-              .join('')}</tbody>
-          </table>`
-        },
+        transitionDuration: 0,
+        // Content and card: LocalQcGraph.
+        axisPointer: { type: 'line', lineStyle: { color: PRIMARY, width: 1 } },
       },
       xAxis: [
         {
           type: 'time',
           ...timeExtent,
           gridIndex: 0,
+          axisLine: { lineStyle: { color: PRIMARY } },
           axisLabel: {
             hideOverlap: true,
+            color: '#52525b',
             formatter: (value: number) =>
               chartTimeLabel(
                 value,
@@ -606,7 +508,17 @@ export default function QcGraph({
         { type: 'time', ...timeExtent, gridIndex: 1, show: false },
       ],
       yAxis: [
-        { type: 'value', scale: true, name: unit },
+        {
+          type: 'value',
+          scale: true,
+          // As in the observations chart: "Property (unit)".
+          name: property ? (unit ? `${property} (${unit})` : property) : unit,
+          nameLocation: 'middle',
+          nameGap: 42,
+          axisLine: { show: true, lineStyle: { color: PRIMARY } },
+          axisLabel: { color: '#52525b' },
+          splitLine: { lineStyle: { color: `${PRIMARY}1f` } },
+        },
         {
           type: 'category',
           gridIndex: 1,
@@ -641,10 +553,10 @@ export default function QcGraph({
           name: t('qc.draft'),
           type: 'line',
           data: rows.map((row) => point(row, true)),
-          showSymbol: rows.length < 500,
+          showSymbol: rows.length < 200,
           symbolSize: 4,
           connectNulls: false,
-          itemStyle: { color: '#2a78d6' },
+          itemStyle: { color: PRIMARY },
           lineStyle: { width: 1.5 },
         },
         {
@@ -732,6 +644,7 @@ export default function QcGraph({
     previewRuns,
     selectionModifiers,
     unit,
+    property,
     editing,
     viewport,
     t,
@@ -848,6 +761,50 @@ export default function QcGraph({
 
   return (
     <div className="flex h-full w-full flex-col">
+      <ul className="flex flex-wrap items-center justify-center gap-1.5 px-3 pt-2">
+        {[
+          { name: t('qc.original'), color: '#94a3b8', mark: 'line' },
+          { name: t('qc.draft'), color: PRIMARY, mark: 'line' },
+          { name: t('qc.edited'), color: '#eb6834', mark: 'dot' },
+          ...(preview && Object.keys(preview).length
+            ? [{ name: t('qc.workflow.proposed'), color: '#000', mark: 'line' }]
+            : []),
+        ].map(({ name, color, mark }) => {
+          const on = !hidden.has(name)
+          return (
+            <li key={name}>
+              <button
+                type="button"
+                aria-pressed={on}
+                className={`flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] leading-none ${on ? 'border-default-200 bg-content1 text-default-700' : 'border-dashed border-default-300 text-default-400'}`}
+                onClick={() => {
+                  const next = new Set(hidden)
+                  if (on) next.add(name)
+                  else next.delete(name)
+                  setHidden(next)
+                  chartRef.current?.dispatchAction({
+                    type: 'legendToggleSelect',
+                    name,
+                  })
+                }}
+              >
+                <span
+                  aria-hidden
+                  className={
+                    mark === 'dot' ? 'size-2 rounded-full' : 'w-3.5 border-t-2'
+                  }
+                  style={
+                    mark === 'dot'
+                      ? { background: on ? color : '#d4d4d8' }
+                      : { borderColor: on ? color : '#d4d4d8' }
+                  }
+                />
+                {name}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
       <div
         ref={node}
         data-utc-offset={formatUtcOffset(utcOffset)}

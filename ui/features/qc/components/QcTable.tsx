@@ -123,6 +123,7 @@ export default function QcTable({
   totalRows,
   unit,
   compact = false,
+  maxHeight,
 }: {
   rows: QcRow[]
   totalRows?: number
@@ -150,6 +151,8 @@ export default function QcTable({
   serviceMode?: boolean
   unit?: string
   compact?: boolean
+  /** Scroll height of the rows; compact defaults to 16rem. */
+  maxHeight?: string
 }) {
   const { t } = useTranslation()
   const cell = tableStyles.cell
@@ -163,29 +166,24 @@ export default function QcTable({
         uid: 'original',
         name: t(compact ? 'qc.local.original_value' : 'qc.original'),
         numeric: true,
-        group: compact ? t('qc.local.values') : undefined,
       },
       {
         uid: 'draft',
         name: t('qc.draft_value'),
         numeric: true,
-        group: compact ? t('qc.local.values') : undefined,
       },
       {
         uid: 'originalQuality',
         name: t('qc.original_quality'),
-        group: compact ? t('qc.quality') : undefined,
       },
       {
         uid: 'draftQuality',
         name: t('qc.draft_quality'),
-        group: compact ? t('qc.quality') : undefined,
       },
       { uid: 'state', name: t('qc.data_state_label') },
       { uid: 'human', name: t('qc.human_review') },
       ...constraints.slice(0, 4).map((constraint, index) => ({
         uid: `check-${index + 1}`,
-        group: compact ? t('qc.local.qc_checks') : undefined,
         name: `${index + 1} · ${t(`qc.workflow.tests.${constraint.type}`, { defaultValue: constraint.type })}`,
         header: (
           <QcExplanation
@@ -244,7 +242,7 @@ export default function QcTable({
   return (
     <ObservationTable
       continuous={totalRows === undefined}
-      maxHeight={compact ? '16rem' : undefined}
+      maxHeight={maxHeight ?? (compact ? '16rem' : undefined)}
       totalRows={totalRows}
       focusKey={focusKey}
       rows={rows}
