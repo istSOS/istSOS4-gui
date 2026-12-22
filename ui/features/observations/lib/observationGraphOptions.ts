@@ -76,19 +76,10 @@ const LANE_TAG_GAP = 6
 
 /**
  * Distance from the container bottom to the plot's lower edge in the laneless
- * chart — the band the date labels and the toolbox live in. The lane
- * block is inserted above it, and the plot gives up exactly that much height.
+ * chart — the band the date labels live in. The lane block is inserted above
+ * it, and the plot gives up exactly that much height.
  */
-const AXIS_BAND = 70
-
-/**
- * Room under the toolbox for the icons' hover titles. Without it ECharts puts a
- * title above its icon, over the date labels. AXIS_BAND grows by the same
- * amount so the icons do not reach the dates.
- */
-const TOOLBOX_BOTTOM = 12
-
-const TOOLBOX_TITLE_BELOW_ICON = { textPosition: 'bottom' as const }
+const AXIS_BAND = 40
 
 /** Breathing room between the plot's lower edge and the first strip. */
 const LANE_OFFSET = 10
@@ -826,13 +817,13 @@ export function buildObservationGraphOption({
     ...(hasLanes ? { axisPointer: { link: [{ xAxisIndex: 'all' }] } } : {}),
     grid: hasLanes
       ? [
-          { left: laneLeft, right: 50, top: 30, bottom: plotBottom },
+          { left: laneLeft, right: 50, top: 40, bottom: plotBottom },
           { left: laneLeft, right: 50, height: laneBlock, bottom: AXIS_BAND },
         ]
       : {
           left: 50,
           right: 50,
-          top: 30,
+          top: 40, // Below the toolbox row (icons 5–20px), clear of the data.
           bottom: AXIS_BAND,
         },
     tooltip: {
@@ -895,12 +886,12 @@ export function buildObservationGraphOption({
       },
     },
     toolbox: {
-      bottom: TOOLBOX_BOTTOM,
-      // Hover titles below the icons. Features inherit it from the toolbox;
-      // the toolbox-level type just omits the text fields.
-      emphasis: {
-        iconStyle: { borderColor: primaryColor, ...TOOLBOX_TITLE_BELOW_ICON },
-      },
+      // Top right, as in the QC chart.
+      top: 0,
+      right: 12,
+      // Titles as the app's hover chip (attachToolboxTooltip).
+      showTitle: false,
+      emphasis: { iconStyle: { borderColor: primaryColor } },
       feature: {
         brush: {
           ...brushToolStyle(primaryColor),

@@ -24,10 +24,7 @@ import DatastreamControls, {
   StreamLegend,
   StyleMenu,
 } from './DatastreamControls'
-import ObservationGraph, {
-  type ObservationView,
-  ObservationViewSwitch,
-} from './ObservationGraph'
+import ObservationGraph from './ObservationGraph'
 import ObservationTimeRange from './ObservationTimeRange'
 
 import { browserUtcOffset, formatObservationTime } from '../../qc/lib/timezone'
@@ -259,7 +256,6 @@ export default function ChartModal({
       ? `${formatObservationTime(start, utcOffset)} — ${formatObservationTime(end, utcOffset)}`
       : null
 
-  const [view, setView] = useState<ObservationView>('both')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filtersRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
@@ -598,7 +594,7 @@ export default function ChartModal({
                   variant="bordered"
                   aria-expanded={filtersOpen}
                   onPress={() => setFiltersOpen((open) => !open)}
-                  className="h-8 w-full shrink justify-start gap-2 rounded-small border-default-200 bg-content1 px-3 text-xs data-[hover=true]:border-default-400 data-[hover=true]:opacity-100 aria-expanded:border-default-foreground"
+                  className="h-8 w-full shrink justify-start gap-2 rounded-small border-default-200 bg-content1 px-2 text-small data-[hover=true]:border-default-400 data-[hover=true]:opacity-100 aria-expanded:border-default-foreground"
                   endContent={
                     <ChevronDownIcon
                       size={14}
@@ -665,9 +661,7 @@ export default function ChartModal({
                   </div>
                 )}
               </div>
-              <div className="ml-auto">
-                <ObservationViewSwitch value={view} onChange={setView} />
-              </div>
+              <div className="ml-auto" />
               <Button
                 isIconOnly
                 size="sm"
@@ -867,7 +861,6 @@ export default function ChartModal({
             ))}
             <div className="min-h-0 flex-1">
               <ObservationGraph
-                view={view}
                 utcOffset={utcOffset}
                 datastream={datastream}
                 observations={observations}

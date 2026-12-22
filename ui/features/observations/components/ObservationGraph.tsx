@@ -27,6 +27,8 @@ import {
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
+import SplitHandle, { type SplitView } from '@/components/layout/SplitHandle'
+
 import CompactObservationTooltip from './CompactObservationTooltip'
 import ObservationDataTable, {
   type ObservationDataRow,
@@ -35,7 +37,10 @@ import { PAGE_SIZE } from './ObservationTable'
 import QualityLegend, { type QualityLegendLane } from './QualityLegend'
 
 import { SELECTION_COLOR } from '../../../lib/chartSelection'
-import { hoverTooltipTool } from '../../../lib/chartToolbar'
+import {
+  attachToolboxTooltip,
+  hoverTooltipTool,
+} from '../../../lib/chartToolbar'
 import { plotTooltipPreference } from '../../../lib/plotTooltipPreference'
 import { failedChecks, needsAttention } from '../../qc/lib/checks'
 import { selectionZoom } from '../../qc/lib/selectionZoom'
@@ -79,79 +84,10 @@ import { calendarTicks, initialTimeRange } from '../lib/timeAxisTicks'
 
 const EMPTY_OBSERVATIONS: Observation[] = []
 const EMPTY_SERIES: SeriesSource[] = []
-// Segmented control: one choice among a few options, all visible.
-const segmentGroup = 'inline-flex gap-0.5 rounded-lg bg-default-100 p-0.5'
-const segment =
-  'rounded-md px-2.5 py-1 text-xs font-medium text-default-600 hover:text-foreground aria-pressed:bg-content1 aria-pressed:text-primary aria-pressed:shadow-sm'
 const EMPTY_IDS: string[] = []
 
 export type ObservationView = 'chart' | 'table' | 'both'
 
-const VIEW_ICONS: Record<ObservationView, ReactNode> = {
-  chart: <path d="M3 17l5-6 4 3 6-8 3 3" />,
-  table: (
-    <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M3 10h18M3 15h18M10 4v16" />
-    </>
-  ),
-  both: (
-    <>
-      <rect x="3" y="4" width="18" height="16" rx="2" />
-      <path d="M3 13h18M6 10l3-3 3 2 4-3M3 16.5h18" />
-    </>
-  ),
-}
-
-/** Chart / table / both, as icons: the label is in the tooltip. */
-export function ObservationViewSwitch({
-  value,
-  onChange,
-}: {
-  value: ObservationView
-  onChange: (view: ObservationView) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <div
-      className={segmentGroup}
-      role="group"
-      aria-label={t('observations.view.label')}
-    >
-      {(['chart', 'table', 'both'] as const).map((item) => (
-        // Card-style hint instead of the browser's title tooltip.
-        <span key={item} className="group relative flex">
-          <button
-            type="button"
-            aria-pressed={value === item}
-            aria-label={t(`observations.view.${item}`)}
-            className={`${segment} flex items-center px-2`}
-            onClick={() => onChange(item)}
-          >
-            <svg
-              aria-hidden
-              viewBox="0 0 24 24"
-              className="h-4 w-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.8}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              {VIEW_ICONS[item]}
-            </svg>
-          </button>
-          <span
-            aria-hidden
-            className="pointer-events-none absolute left-1/2 top-full z-50 mt-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-lg border border-default-200 bg-content1 px-2 py-1 text-[11px] text-default-700 shadow-[0_6px_20px_rgba(15,23,42,0.10)] group-hover:block"
-          >
-            {t(`observations.view.${item}`)}
-          </span>
-        </span>
-      ))}
-    </div>
-  )
-}
 const EMPTY_MARKERS: SnapshotMarker[] = []
 const EMPTY_REGIONS: ChangeRegion[] = []
 
@@ -301,8 +237,9 @@ export default function ObservationGraph({
   useEffect(() => {
     selectionRef.current = selection.keys
   }, [selection])
-  const [ownView, setOwnView] = useState<ObservationView>('both')
-  const view = viewProp ?? ownView
+  // Chart over tables; the view switch shows one or both.
+  const [split, setSplit] = useState<SplitView>('both')
+  const view = viewProp ?? split
   // Table page per series id: each series has its own table.
   const [pages, setPages] = useState<Record<string, number>>({})
   // Table and both views: the tables fill the height they are given.
@@ -665,6 +602,7 @@ export default function ObservationGraph({
 
     const chart = echarts.init(el)
     chartRef.current = chart
+    const detachTooltip = attachToolboxTooltip(chart)
 
     const ro = new ResizeObserver(() => {
       chart.resize()
@@ -676,6 +614,7 @@ export default function ObservationGraph({
 
     return () => {
       ro.disconnect()
+      detachTooltip()
       chart.dispose()
       chartRef.current = null
     }
@@ -1132,55 +1071,59 @@ export default function ObservationGraph({
           />,
           tooltipRoot
         )}
-      {/* Legend on the left, view switch on the right: always visible. */}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
-        {legend}
-        <ul className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 text-xs text-default-700">
-          {/* With a stream legend, only several statistics need a key. */}
-          {(legend && !allSeries.some((source) => source.func)
-            ? []
-            : // Raw lines are keyed by their stream chip.
-              legendEntries.filter((entry) => !entry.id.endsWith('~raw'))
-          ).map((entry) => {
-            const style = resolveAppearance(
-              seriesStyles[entry.styleKey ?? entry.id],
-              seriesColors.get(entry.id) ?? primaryColor,
-              isCompare && entry.id === legendEntries[1]?.id
-            )
-            return (
-              <li
-                key={entry.id}
-                className={`flex items-center gap-1 rounded-full border border-default-200 bg-content1 py-1 pl-2 text-[11px] leading-none ${legendMenu ? 'pr-0.5' : 'pr-2'}`}
-              >
-                {style.type === 'bar' ? (
-                  <span
-                    aria-hidden
-                    className="h-2 w-2 rounded-sm"
-                    style={{ background: style.color }}
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="w-3.5 border-t-2"
-                    style={{
-                      borderColor: style.color,
-                      borderTopStyle:
-                        style.line === 'none' ? 'dotted' : style.line,
-                    }}
-                  />
-                )}
-                {entry.name}
-                {entry.unit && (
-                  <span className="text-default-400">({entry.unit})</span>
-                )}
-                {legendMenu?.(entry, style.color)}
-              </li>
-            )
-          })}
-        </ul>
-        {!viewProp && (
-          <ObservationViewSwitch value={ownView} onChange={setOwnView} />
-        )}
+      {/* Legend centered, view switch at the right; the chart's tools sit
+          at its top right. */}
+      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-x-4">
+        <span />
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          {legend}
+          <ul className="flex min-w-0 flex-wrap items-center justify-center gap-1.5 text-xs text-default-700 empty:hidden">
+            {/* With a stream legend, only several statistics need a key. */}
+            {(legend && !allSeries.some((source) => source.func)
+              ? []
+              : // Raw lines are keyed by their stream chip.
+                legendEntries.filter((entry) => !entry.id.endsWith('~raw'))
+            ).map((entry) => {
+              const style = resolveAppearance(
+                seriesStyles[entry.styleKey ?? entry.id],
+                seriesColors.get(entry.id) ?? primaryColor,
+                isCompare && entry.id === legendEntries[1]?.id
+              )
+              return (
+                <li
+                  key={entry.id}
+                  className={`flex items-center gap-1 rounded-full border border-default-200 bg-content1 py-1 pl-2 text-[11px] leading-none ${legendMenu ? 'pr-0.5' : 'pr-2'}`}
+                >
+                  {style.type === 'bar' ? (
+                    <span
+                      aria-hidden
+                      className="h-2 w-2 rounded-sm"
+                      style={{ background: style.color }}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="w-3.5 border-t-2"
+                      style={{
+                        borderColor: style.color,
+                        borderTopStyle:
+                          style.line === 'none' ? 'dotted' : style.line,
+                      }}
+                    />
+                  )}
+                  {entry.name}
+                  {entry.unit && (
+                    <span className="text-default-400">({entry.unit})</span>
+                  )}
+                  {legendMenu?.(entry, style.color)}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+        <div className="justify-self-end">
+          {!viewProp && <SplitHandle view={split} onView={setSplit} />}
+        </div>
       </div>
       {/* Kept mounted while hidden, so zoom and selection survive a view change. */}
       <div
@@ -1188,10 +1131,10 @@ export default function ObservationGraph({
           !showChart
             ? 'hidden'
             : showTables
-              ? // Both: the chart keeps about 60% of the height.
-                'flex min-h-[300px] flex-[3_1_0%]'
+              ? 'flex min-h-[200px]'
               : 'flex min-h-[260px] flex-1'
         }
+        style={showChart && showTables ? { flex: '3 1 0%' } : undefined}
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <div ref={containerRef} className="min-h-0 flex-1" />
@@ -1253,8 +1196,9 @@ export default function ObservationGraph({
       {showTables && (
         <div
           ref={tablesRef}
-          className={`grid gap-3 ${view === 'table' ? 'min-h-0 flex-1' : 'min-h-[220px] flex-[2_1_0%]'}`}
+          className={`grid gap-3 ${view === 'table' ? 'min-h-0 flex-1' : 'min-h-[160px]'}`}
           style={{
+            ...(view === 'table' ? {} : { flex: '2 1 0%' }),
             gridTemplateColumns: `repeat(${Math.max(tables.length, 1)}, minmax(0, 1fr))`,
           }}
         >

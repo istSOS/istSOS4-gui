@@ -1,16 +1,19 @@
 'use client'
 
-import { Input } from '@heroui/input'
+import MapChecklistFilter from '@/features/map/components/MapChecklistFilter'
+import { datastreamChecklistGroups } from '@/features/map/lib/datastreamChecklist'
+import {
+  getThingSourceKey,
+  getThingSourceLabel,
+} from '@/features/map/lib/leafletMapHelpers'
+import type { Thing } from '@/types/domain'
 import { Popover, PopoverContent, PopoverTrigger } from '@heroui/popover'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { ChevronDownIcon, MoreIcon, SearchIcon } from '@/components/icons'
+import { MoreIcon } from '@/components/icons'
 
-import {
-  type DatastreamChoice,
-  searchDatastreams,
-} from '../lib/datastreamSelection'
+import { type DatastreamChoice } from '../lib/datastreamSelection'
 import {
   SERIES_COLORS,
   type SeriesAppearance,
@@ -209,152 +212,76 @@ export default function DatastreamControls({
 }) {
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement | null>(null)
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('pointerdown', outside)
-    return () => document.removeEventListener('pointerdown', outside)
-  }, [open])
+  // The modal's focus trap blocks inputs portalled to <body>: keep it inside.
+  const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const listed = listedKeys
     .map((key) => choices.find((choice) => choice.key === key))
     .filter((choice): choice is DatastreamChoice => !!choice)
-  const groups = useMemo(() => {
-    const byStation = new Map<string, DatastreamChoice[]>()
-    for (const choice of searchDatastreams(choices, query)) {
-      const station = [
-        choice.thing?.__sourceName ?? choice.datastream.__sourceName,
-        choice.thing?.name,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-      byStation.set(station, [...(byStation.get(station) ?? []), choice])
+  const groups = useMemo(
+    () =>
+      datastreamChecklistGroups(
+        choices.map((choice) => {
+          const source = (choice.thing ?? choice.datastream) as Thing
+          return {
+            key: choice.key,
+            name: String(choice.datastream.name ?? ''),
+            id: choice.datastream['@iot.id'] ?? choice.datastream.id,
+            thing: String(choice.thing?.name ?? ''),
+            sourceKey: getThingSourceKey(source),
+            sourceLabel: getThingSourceLabel(source),
+            extra: `${choice.datastream.ObservedProperty?.name ?? ''} ${choice.datastream.unitOfMeasurement?.symbol ?? ''}`,
+            selected: listedKeys.includes(choice.key),
+          }
+        }),
+        query
+      ),
+    [choices, query, listedKeys]
+  )
+  // The last plotted stream stays: the chart needs one.
+  const sole = (key: string) => activeKeys.length === 1 && activeKeys[0] === key
+  const setListed = (key: string, selected: boolean) => {
+    if (selected === listedKeys.includes(key)) return
+    if (!selected) {
+      if (!sole(key)) onRemove(key)
     }
-    return [...byStation]
-  }, [choices, query])
-  const toggle = (key: string) => {
-    if (listedKeys.includes(key)) onRemove(key)
     // Plot it straight away while there is a free slot.
     else if (activeKeys.length < (snapshots ? 1 : 2)) onToggle(key)
     else onList(key)
   }
   return (
-    <div
-      ref={root}
-      className="relative flex min-w-0 flex-col gap-1 text-xs text-default-600"
-    >
-      <span id="chart-datastreams-label">{t('observations.datastreams')}</span>
-      <button
-        type="button"
-        aria-labelledby="chart-datastreams-label"
-        aria-expanded={open}
-        className="flex h-8 w-full items-center gap-2 rounded-small border-medium border-default-200 bg-content1 px-2 text-xs text-foreground transition-colors hover:border-default-400 aria-expanded:border-default-foreground"
-        onClick={() => setOpen((open) => !open)}
-      >
-        <SearchIcon size={14} className="shrink-0 text-default-500" />
-        <span className="min-w-0 flex-1 truncate text-left">
-          {listed.map((choice) => choice.datastream.name).join(', ')}
-        </span>
-        <span className="text-xs tabular-nums text-default-500">
-          {listed.length}/{choices.length}
-        </span>
-        <ChevronDownIcon size={14} className="shrink-0 text-default-500" />
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          aria-label={t('observations.datastreams')}
-          className="absolute left-0 top-full z-30 mt-1 w-96 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-large border border-default-200 bg-content1 shadow-large"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation()
-              setOpen(false)
-            }
-          }}
-        >
-          <div className="border-b border-default-100 p-2">
-            <Input
-              autoFocus
-              aria-label={t('observations.search_streams')}
-              placeholder={t('observations.search_streams')}
-              size="sm"
-              variant="bordered"
-              startContent={<SearchIcon size={16} />}
-              value={query}
-              onValueChange={setQuery}
-              isClearable
-              onClear={() => setQuery('')}
-            />
-            <p className="mt-2 px-1 text-[11px] text-default-500">
-              {t('observations.max_streams')}
-            </p>
-          </div>
-          <ul
-            className="max-h-[min(50vh,24rem)] overflow-y-auto px-2 pb-2 [scrollbar-width:thin]"
-            aria-label={t('observations.search_results')}
-          >
-            {groups.map(([station, items]) => (
-              <li key={station}>
-                <div className="truncate px-1 pb-1 pt-2 text-[11px] font-medium text-default-500">
-                  {station}
-                </div>
-                <ul>
-                  {items.map((choice) => {
-                    const on = listedKeys.includes(choice.key)
-                    return (
-                      <li key={choice.key}>
-                        <button
-                          type="button"
-                          aria-pressed={on}
-                          // The last plotted stream stays: the chart needs one.
-                          disabled={
-                            on &&
-                            activeKeys.length === 1 &&
-                            activeKeys[0] === choice.key
-                          }
-                          title={choice.label}
-                          className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs hover:bg-default-100 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary aria-pressed:text-primary disabled:cursor-default"
-                          onClick={() => toggle(choice.key)}
-                        >
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 24 24"
-                            className={`h-4 w-4 shrink-0 ${on ? '' : 'invisible'}`}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth={2.5}
-                          >
-                            <path d="M5 12.5l4.5 4.5L19 7.5" />
-                          </svg>
-                          <span className="truncate font-medium">
-                            {choice.datastream.name}
-                          </span>
-                          <span className="truncate text-default-500">
-                            {[
-                              choice.datastream.ObservedProperty?.name,
-                              choice.datastream.unitOfMeasurement?.symbol,
-                            ]
-                              .filter(Boolean)
-                              .join(' · ')}
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </li>
-            ))}
-            {!groups.length && (
-              <li role="status" className="px-1 py-3 text-xs text-default-500">
-                {t('observations.no_streams')}
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
+    <div ref={setContainer} className="flex min-w-0 flex-col gap-1">
+      <span className="text-xs text-default-600">
+        {t('observations.datastreams')}
+      </span>
+      <MapChecklistFilter
+        className="w-full"
+        triggerClassName=""
+        portalContainer={container ?? undefined}
+        groups={groups}
+        search={query}
+        onSearchChange={setQuery}
+        name={t('map.datastreams')}
+        triggerLabel={listed.map((choice) => choice.datastream.name).join(', ')}
+        allLabel={t('map.all_datastreams')}
+        noneLabel={t('map.no_datastreams_selected')}
+        searchLabel={t('map.datastream_search')}
+        emptyLabel={t('map.datastream_no_results')}
+        selectedCount={listed.length}
+        total={choices.length}
+        onToggle={setListed}
+        onToggleAll={(selected) =>
+          choices.forEach((choice) => setListed(choice.key, selected))
+        }
+        onToggleResults={(keys, selected) =>
+          keys.forEach((key) => setListed(key, selected))
+        }
+        // A click on the name plots or hides the stream, as in the legend.
+        onItemSelect={(key) => {
+          if (!listedKeys.includes(key)) setListed(key, true)
+          else if (!sole(key)) onToggle(key)
+        }}
+        activeKey={activeKeys[0]}
+      />
     </div>
   )
 }

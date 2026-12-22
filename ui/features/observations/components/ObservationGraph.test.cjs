@@ -156,6 +156,8 @@ function mount(context, initial = {}) {
       return { __esModule: true, default: 'DataTable' }
     if (name === './ReadingDetailsRail')
       return { __esModule: true, default: 'Details' }
+    if (name === '@/components/layout/SplitHandle')
+      return { __esModule: true, default: 'SplitHandle' }
     if (name === './QualityLegend')
       return { __esModule: true, default: 'QualityLegend' }
     return Module.prototype.require.call(component, name)
@@ -199,13 +201,12 @@ function mount(context, initial = {}) {
       const button = buttons(tree).find(
         (button) => button.props.children === label
       )
-      // The view switch is a child component: press it through its onChange.
+      // Chart only / chart and tables: the split bar's chevron.
       const view = /^observations\.view\.(\w+)$/.exec(label)?.[1]
-      const viewSwitch =
-        view &&
-        walk(tree).find((node) => node.type?.name === 'ObservationViewSwitch')
+      const split =
+        view && walk(tree).find((node) => node.type === 'SplitHandle')
       if (button) button.props.onClick()
-      else if (viewSwitch) viewSwitch.props.onChange(view)
+      else if (split) split.props.onView(view)
       else {
         const feature = Object.values(
           chart.getOption().toolbox[0].feature

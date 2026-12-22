@@ -15,7 +15,7 @@ import {
 
 // Same look as the Datastream picker (HeroUI bordered).
 export const filterControl =
-  'h-8 w-full min-w-0 rounded-small border-medium border-default-200 bg-content1 px-2 text-xs outline-none transition-colors hover:border-default-400 focus-visible:border-default-foreground disabled:opacity-50'
+  'h-8 w-full min-w-0 rounded-small border-medium border-default-200 bg-content1 px-2 text-small text-default-500 outline-none transition-colors hover:border-default-400 focus-visible:border-default-foreground disabled:opacity-50'
 
 /** Raw observations or aggregates of the aggregation service, for the chart. */
 export default function ChartResolutionControls({

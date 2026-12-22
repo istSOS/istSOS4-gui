@@ -18,8 +18,9 @@ export default function QualityBadge({
 }) {
   const { t } = useTranslation()
   const description = qualityFlagDescription(quality, t)
-  if (description) return <code title={description}>{rawText(quality)}</code>
-  const verdict = maskVerdict(quality, count, stale)
+  // Catalogue (legacy) codes: same badge, grey dot, their description; the
+  // full text is in the info card next to it.
+  const verdict = description ? 'unknown' : maskVerdict(quality, count, stale)
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-4 ${compact ? '' : 'rounded border border-default-200 bg-content1 px-1.5 py-0.5'}`}
@@ -28,9 +29,13 @@ export default function QualityBadge({
         className={`size-2 ${compact ? 'rounded-full' : 'rounded-sm'}`}
         style={{ background: VERDICT_COLORS[verdict] }}
       />
-      {t(`qc.verdict.${verdict}`)}{' '}
+      {description ? (
+        <span className="max-w-40 truncate">{description}</span>
+      ) : (
+        t(`qc.verdict.${verdict}`)
+      )}{' '}
       <code className="opacity-60">{rawText(quality)}</code>
-      {!!stale.length && verdict !== 'stale' && (
+      {!description && !!stale.length && verdict !== 'stale' && (
         <span className="text-warning-700">· {t('qc.needs_check')}</span>
       )}
     </span>
