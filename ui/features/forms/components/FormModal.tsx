@@ -59,12 +59,7 @@ import {
   inspectApiPath,
   normalizeEndpoint,
 } from './wizard/formModalUtils'
-import {
-  ModeCard,
-  SectionTitle,
-  StepCard,
-  fieldClassNames,
-} from './wizard/primitives'
+import { SectionTitle, StepCard, fieldClassNames } from './wizard/primitives'
 import { executeSingleSubmitFlow } from './wizard/singleSubmit'
 import {
   type AssociatedDraft,
@@ -206,9 +201,8 @@ export default function FormModal({
     initialSingleDataSourceEndpoint || defaultSingleDataSourceEndpoint
   )
 
-  const [wizardMode, setWizardMode] = useState<WizardMode>(
-    operation === 'edit' ? 'single' : 'associated'
-  )
+  const wizardMode: WizardMode =
+    operation === 'edit' || lockedSingleEntity ? 'single' : 'associated'
   const [singleEntity, setSingleEntity] = useState<EntityKey>(
     lockedSingleEntity ?? initialTab
   )
@@ -316,7 +310,6 @@ export default function FormModal({
     const nextEntity = lockedSingleEntity ?? initialTab
     const draftBase = createInitialSingleDraft(latitude, longitude)
 
-    setWizardMode(operation === 'edit' ? 'single' : 'associated')
     setSingleEntity(nextEntity)
     setSingleDraft({
       ...draftBase,
@@ -704,31 +697,23 @@ export default function FormModal({
                 }
               />
 
-              {operation === 'create' ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  <ModeCard
-                    active={wizardMode === 'associated'}
-                    title={t('wizard.associated_mode')}
-                    description={t('wizard.associated_mode_description')}
-                    onClick={() => setWizardMode('associated')}
-                  />
-                  <ModeCard
-                    active={wizardMode === 'single'}
-                    title={t('wizard.single_mode')}
-                    description={t('wizard.single_mode_description')}
-                    onClick={() => setWizardMode('single')}
-                  />
-                </div>
-              ) : null}
-
               <div className="min-h-0 flex-1 overflow-auto pr-1">
                 {wizardMode === 'single' ? (
                   <HeroForm
+                    id="single-entity-form"
                     className="block w-full min-w-0 space-y-4"
                     onSubmit={handleSingleSubmit}
                   >
-                    <div className="grid w-full min-w-0 gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
-                      <div className="space-y-2">
+                    <div
+                      className={`grid w-full min-w-0 gap-5 ${
+                        lockedSingleEntity
+                          ? ''
+                          : 'lg:grid-cols-[220px_minmax(0,1fr)]'
+                      }`}
+                    >
+                      <div
+                        className={lockedSingleEntity ? 'hidden' : 'space-y-2'}
+                      >
                         {ENTITY_ORDER.map((entity) => {
                           const active = singleEntity === entity
                           const hasDraftData =
@@ -869,30 +854,6 @@ export default function FormModal({
                             {submitError}
                           </div>
                         ) : null}
-
-                        <div className="flex justify-between gap-2">
-                          <div />
-                          <div className="flex gap-2">
-                            <Button variant="light" onPress={onClose}>
-                              {t('general.cancel')}
-                            </Button>
-                            <Button
-                              color="primary"
-                              type="submit"
-                              isDisabled={isSubmitting || isSingleFormLocked}
-                            >
-                              {isSubmitting
-                                ? `${
-                                    operation === 'edit'
-                                      ? t('general.edit')
-                                      : t('general.create')
-                                  }...`
-                                : operation === 'edit'
-                                  ? t('general.edit')
-                                  : t('general.create')}
-                            </Button>
-                          </div>
-                        </div>
                       </div>
                     </div>
                   </HeroForm>
@@ -928,10 +889,58 @@ export default function FormModal({
                       />
                     </div>
 
-                    <div className="space-y-4">
+                    <div className="min-w-0 space-y-4">
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-3 text-xs text-default-500">
-                          <span>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <SectionTitle
+                            title={
+                              currentAssociatedEntity
+                                ? entityLabels[currentAssociatedEntity]
+                                : t('wizard.review_title')
+                            }
+                          />
+                          {currentAssociatedEntity && currentAssociatedDraft ? (
+                            <Tabs
+                              selectedKey={currentAssociatedDraft.source}
+                              onSelectionChange={(key) =>
+                                updateAssociatedEntity(
+                                  currentAssociatedEntity,
+                                  (current) => ({
+                                    ...current,
+                                    source: String(key) as 'new' | 'existing',
+                                  })
+                                )
+                              }
+                              color="primary"
+                              variant="solid"
+                              size="sm"
+                              classNames={{ tabContent: 'text-xs' }}
+                            >
+                              <Tab
+                                key="existing"
+                                title={
+                                  existingEntityTabLabels[
+                                    currentAssociatedEntity
+                                  ]
+                                }
+                              />
+                              <Tab
+                                key="new"
+                                title={
+                                  newEntityTabLabels[currentAssociatedEntity]
+                                }
+                              />
+                            </Tabs>
+                          ) : null}
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="h-1 flex-1 overflow-hidden rounded-full bg-default-100">
+                            <div
+                              className="h-full rounded-full bg-primary transition-all"
+                              style={{ width: `${associatedProgress}%` }}
+                            />
+                          </div>
+                          <span className="shrink-0 text-xs text-default-500">
                             {t(
                               'wizard.progress_label',
                               `Step ${associatedCurrentStep} of ${associatedTotalSteps}`,
@@ -941,151 +950,68 @@ export default function FormModal({
                               }
                             )}
                           </span>
-                          <span>{associatedProgress}%</span>
-                        </div>
-                        <div className="h-2 overflow-hidden rounded-full bg-default-100">
-                          <div
-                            className="h-full rounded-full bg-primary transition-all"
-                            style={{ width: `${associatedProgress}%` }}
-                          />
                         </div>
                       </div>
                       {!isReviewStep &&
                       currentAssociatedEntity &&
                       currentAssociatedDraft ? (
                         <>
-                          <Tabs
-                            selectedKey={currentAssociatedDraft.source}
-                            onSelectionChange={(key) =>
-                              updateAssociatedEntity(
-                                currentAssociatedEntity,
-                                (current) => ({
-                                  ...current,
-                                  source: String(key) as 'new' | 'existing',
-                                })
-                              )
-                            }
-                            color="primary"
-                            variant="underlined"
-                            classNames={{
-                              tabList: 'gap-4',
-                              cursor: 'bg-primary',
-                            }}
-                          >
-                            <Tab
-                              key="existing"
-                              title={
-                                existingEntityTabLabels[currentAssociatedEntity]
-                              }
-                            />
-                            <Tab
-                              key="new"
-                              title={
-                                newEntityTabLabels[currentAssociatedEntity]
-                              }
-                            />
-                          </Tabs>
-
                           {currentAssociatedDraft.source === 'existing' ? (
-                            <div className="space-y-3">
-                              <div className="rounded-medium border border-primary/20 bg-primary/5 p-4">
-                                <div className="space-y-4">
-                                  <ExistingEntitySelect
-                                    entity={currentAssociatedEntity}
-                                    label={t('wizard.select_existing_entity', {
-                                      entity:
-                                        entityLabels[currentAssociatedEntity],
-                                    })}
-                                    placeholder={t(
-                                      'wizard.select_existing_entity_placeholder'
-                                    )}
-                                    value={currentAssociatedDraft.existingId}
-                                    options={
-                                      existingOptions[currentAssociatedEntity]
-                                    }
-                                    onChange={(value) =>
-                                      updateAssociatedEntity(
-                                        currentAssociatedEntity,
-                                        (current) => ({
-                                          ...current,
-                                          existingId: value,
-                                        })
-                                      )
-                                    }
-                                    emptyText={t('wizard.no_existing_entities')}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="space-y-3">
-                              <div className="rounded-medium border border-primary/20 bg-primary/5 p-4">
-                                <div className="flex justify-center">
-                                  <div className="w-full max-w-3xl">
-                                    <EntityFields
-                                      entity={currentAssociatedEntity}
-                                      data={currentAssociatedDraft.formData}
-                                      onChange={(value) =>
-                                        updateAssociatedEntity(
-                                          currentAssociatedEntity,
-                                          (current) => ({
-                                            ...current,
-                                            formData:
-                                              value as unknown as typeof current.formData,
-                                          })
-                                        )
-                                      }
-                                      labels={entityLabels}
-                                      existingOptions={existingOptions}
-                                      showSingleAssociations={false}
-                                      showDatastreamNetworkOnly={
-                                        currentAssociatedEntity === 'datastream'
-                                      }
-                                    />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="flex justify-between gap-2">
-                            <Button
-                              variant="light"
-                              onPress={() =>
-                                setAssociatedStepIndex((current) =>
-                                  Math.max(0, current - 1)
-                                )
-                              }
-                              isDisabled={associatedStepIndex === 0}
-                            >
-                              {t('general.back')}
-                            </Button>
-
-                            <div className="flex gap-2">
-                              <Button variant="light" onPress={onClose}>
-                                {t('general.cancel')}
-                              </Button>
-                              <Button
-                                color="primary"
-                                onPress={() =>
-                                  setAssociatedStepIndex((current) =>
-                                    Math.min(ENTITY_ORDER.length, current + 1)
+                            <div className="max-w-xl">
+                              <ExistingEntitySelect
+                                entity={currentAssociatedEntity}
+                                label={t('wizard.select_existing_entity', {
+                                  entity: entityLabels[currentAssociatedEntity],
+                                })}
+                                placeholder={t(
+                                  'wizard.select_existing_entity_placeholder'
+                                )}
+                                value={currentAssociatedDraft.existingId}
+                                options={
+                                  existingOptions[currentAssociatedEntity]
+                                }
+                                onChange={(value) =>
+                                  updateAssociatedEntity(
+                                    currentAssociatedEntity,
+                                    (current) => ({
+                                      ...current,
+                                      existingId: value,
+                                    })
                                   )
                                 }
-                              >
-                                {t('general.next', 'Next')}
-                              </Button>
+                                emptyText={t('wizard.no_existing_entities')}
+                              />
                             </div>
-                          </div>
+                          ) : (
+                            <EntityFields
+                              entity={currentAssociatedEntity}
+                              data={currentAssociatedDraft.formData}
+                              onChange={(value) =>
+                                updateAssociatedEntity(
+                                  currentAssociatedEntity,
+                                  (current) => ({
+                                    ...current,
+                                    formData:
+                                      value as unknown as typeof current.formData,
+                                  })
+                                )
+                              }
+                              labels={entityLabels}
+                              existingOptions={existingOptions}
+                              showSingleAssociations={false}
+                              showDatastreamNetworkOnly={
+                                currentAssociatedEntity === 'datastream'
+                              }
+                            />
+                          )}
                         </>
                       ) : (
                         <>
-                          <SectionTitle
-                            title={t('wizard.review_title')}
-                            description={t('wizard.review_description')}
-                          />
+                          <p className="text-xs text-default-500">
+                            {t('wizard.review_description')}
+                          </p>
 
-                          <div className="grid gap-3 md:grid-cols-2">
+                          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                             {ENTITY_ORDER.map((entity) => {
                               const item = associatedDraft[entity]
                               const summary =
@@ -1100,7 +1026,7 @@ export default function FormModal({
                               return (
                                 <div
                                   key={entity}
-                                  className="rounded-medium border border-default-200 p-4"
+                                  className="rounded-medium bg-default-50 p-3"
                                 >
                                   <div className="text-sm font-semibold">
                                     {entityLabels[entity]}
@@ -1139,38 +1065,77 @@ export default function FormModal({
                               {submitError}
                             </div>
                           ) : null}
-
-                          <div className="flex justify-between gap-2">
-                            <Button
-                              variant="light"
-                              onPress={() =>
-                                setAssociatedStepIndex(ENTITY_ORDER.length - 1)
-                              }
-                            >
-                              {t('general.back')}
-                            </Button>
-
-                            <div className="flex gap-2">
-                              <Button variant="light" onPress={onClose}>
-                                {t('general.cancel')}
-                              </Button>
-                              <Button
-                                color="primary"
-                                onPress={handleAssociatedSubmit}
-                                isDisabled={isSubmitting}
-                              >
-                                {isSubmitting
-                                  ? `${t('general.finish', 'Finish')}...`
-                                  : t('general.finish', 'Finish')}
-                              </Button>
-                            </div>
-                          </div>
                         </>
                       )}
                     </div>
                   </div>
                 )}
               </div>
+
+              {wizardMode === 'single' ? (
+                <div className="flex justify-end gap-2 border-t border-default-200 pt-4">
+                  <Button variant="light" onPress={onClose}>
+                    {t('general.cancel')}
+                  </Button>
+                  <Button
+                    color="primary"
+                    type="submit"
+                    form="single-entity-form"
+                    isDisabled={isSubmitting || isSingleFormLocked}
+                  >
+                    {isSubmitting
+                      ? `${
+                          operation === 'edit'
+                            ? t('general.edit')
+                            : t('general.create')
+                        }...`
+                      : operation === 'edit'
+                        ? t('general.edit')
+                        : t('general.create')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex justify-between gap-2 border-t border-default-200 pt-4">
+                  <Button
+                    variant="light"
+                    onPress={() =>
+                      setAssociatedStepIndex((current) =>
+                        Math.max(0, current - 1)
+                      )
+                    }
+                    isDisabled={associatedStepIndex === 0}
+                  >
+                    {t('general.back')}
+                  </Button>
+                  <div className="flex gap-2">
+                    <Button variant="light" onPress={onClose}>
+                      {t('general.cancel')}
+                    </Button>
+                    {isReviewStep ? (
+                      <Button
+                        color="primary"
+                        onPress={handleAssociatedSubmit}
+                        isDisabled={isSubmitting}
+                      >
+                        {isSubmitting
+                          ? `${t('general.finish', 'Finish')}...`
+                          : t('general.finish', 'Finish')}
+                      </Button>
+                    ) : (
+                      <Button
+                        color="primary"
+                        onPress={() =>
+                          setAssociatedStepIndex((current) =>
+                            Math.min(ENTITY_ORDER.length, current + 1)
+                          )
+                        }
+                      >
+                        {t('general.next', 'Next')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
           </ModalBody>
         </ModalContent>

@@ -173,35 +173,6 @@ export function StepCard({
   )
 }
 
-export function ModeCard({
-  active,
-  title,
-  description,
-  onClick,
-}: {
-  active: boolean
-  title: string
-  description: string
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`cursor-pointer rounded-medium border-medium px-3 py-2.5 text-left transition ${
-        active
-          ? 'border-primary bg-primary/5'
-          : 'border-default-200 hover:border-default-400'
-      }`}
-    >
-      <div className={`text-sm font-medium ${active ? 'text-primary' : ''}`}>
-        {title}
-      </div>
-      <div className="mt-0.5 text-xs text-default-500">{description}</div>
-    </button>
-  )
-}
-
 export function SectionTitle({
   title,
   description,

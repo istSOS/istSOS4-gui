@@ -279,8 +279,12 @@ export default function HomePage({
               <LeafletMap
                 things={viewThings}
                 filters={mapFilters}
-                onCreateEntity={(entity) =>
-                  setCreateFormState({ mode: 'create', initialTab: entity })
+                onCreateEntity={(entity, single) =>
+                  setCreateFormState({
+                    mode: 'create',
+                    initialTab: entity,
+                    lockedSingleEntity: single ? entity : undefined,
+                  })
                 }
                 selectedNetwork={selectedNetwork}
                 selectedThing={selectedThing}
@@ -343,12 +347,13 @@ export default function HomePage({
                         }
                   )
                 }}
-                onCreateThingAt={(point) => {
+                onCreateThingAt={(point, single) => {
                   setCreateFormState({
                     mode: 'create',
                     latitude: point.latitude,
                     longitude: point.longitude,
-                    initialTab: 'thing',
+                    initialTab: single ?? 'thing',
+                    lockedSingleEntity: single,
                   })
                 }}
                 asOfReferenceTime={isSnapshot ? asOfDate : null}

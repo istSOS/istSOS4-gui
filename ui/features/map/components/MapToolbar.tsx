@@ -14,10 +14,14 @@ import { useTranslation } from 'react-i18next'
 import {
   ClearSelectionIcon,
   CrosshairIcon,
+  DatastreamIcon,
   ImportFileIcon,
   LocationIcon,
+  ObservedPropertyIcon,
   PlusIcon,
   ResetFiltersIcon,
+  SensorIcon,
+  ThingIcon,
 } from '@/components/icons'
 
 import { useAuth } from '@/context/AuthContext'
@@ -36,7 +40,7 @@ export default function MapToolbar({
   selectionActive = false,
   isSnapshot,
 }: {
-  onCreate?: (entity: FormTabKey) => void
+  onCreate?: (entity: FormTabKey, single?: boolean) => void
   onImport: () => void
   onReset: () => void
   onFitExtent: () => void
@@ -69,7 +73,7 @@ export default function MapToolbar({
             placement="left-start"
             classNames={{
               content:
-                'w-[180px] min-w-0 rounded-xl bg-white/95 px-0 py-2 shadow-xl',
+                'w-[220px] min-w-0 rounded-xl bg-white/95 px-0 py-2 shadow-xl',
             }}
           >
             <DropdownTrigger>
@@ -94,11 +98,63 @@ export default function MapToolbar({
               }}
             >
               <DropdownItem
-                key="new"
-                startContent={<LocationIcon className="text-default-800" />}
+                key="guided"
+                startContent={
+                  <PlusIcon size={18} className="text-default-800" />
+                }
                 onPress={() => onCreate?.('thing')}
+                showDivider
               >
-                {t('general.new')}
+                {t('map.create_guided')}
+              </DropdownItem>
+              <DropdownItem
+                key="thing"
+                startContent={
+                  <ThingIcon size={18} className="text-default-800" />
+                }
+                onPress={() => onCreate?.('thing', true)}
+              >
+                {t('map.create_thing')}
+              </DropdownItem>
+              <DropdownItem
+                key="location"
+                startContent={
+                  <LocationIcon size={18} className="text-default-800" />
+                }
+                onPress={() => onCreate?.('location', true)}
+              >
+                {t('map.create_location')}
+              </DropdownItem>
+              <DropdownItem
+                key="sensor"
+                startContent={
+                  <SensorIcon size={18} className="text-default-800" />
+                }
+                onPress={() => onCreate?.('sensor', true)}
+              >
+                {t('map.create_sensor')}
+              </DropdownItem>
+              <DropdownItem
+                key="observedProperty"
+                startContent={
+                  <ObservedPropertyIcon
+                    size={18}
+                    className="text-default-800"
+                  />
+                }
+                onPress={() => onCreate?.('observedProperty', true)}
+              >
+                {t('map.create_observedProperty')}
+              </DropdownItem>
+              <DropdownItem
+                key="datastream"
+                startContent={
+                  <DatastreamIcon size={18} className="text-default-800" />
+                }
+                onPress={() => onCreate?.('datastream', true)}
+                showDivider
+              >
+                {t('map.create_datastream')}
               </DropdownItem>
               <DropdownItem
                 key="import"

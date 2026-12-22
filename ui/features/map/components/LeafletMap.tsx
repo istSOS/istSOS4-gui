@@ -103,8 +103,11 @@ export default function LeafletMap({
     thing: Thing,
     selection?: { observedPropertyName?: string; datastreamId?: string }
   ) => void
-  onCreateThingAt?: (point: { latitude: number; longitude: number }) => void
-  onCreateEntity?: (entity: FormTabKey) => void
+  onCreateThingAt?: (
+    point: { latitude: number; longitude: number },
+    single?: FormTabKey
+  ) => void
+  onCreateEntity?: (entity: FormTabKey, single?: boolean) => void
   statusOverlay?: ReactNode
 }) {
   const { t } = useTranslation()
@@ -561,10 +564,10 @@ export default function LeafletMap({
           originalEvent: MouseEvent
           latlng: { lat: number; lng: number }
         }
-        const point = map.mouseEventToContainerPoint(event.originalEvent)
+        // Viewport coordinates: the menu is portaled so the table cannot cover it.
         setContextMenu({
-          x: point.x,
-          y: point.y,
+          x: event.originalEvent.clientX,
+          y: event.originalEvent.clientY,
           latitude: event.latlng.lat,
           longitude: event.latlng.lng,
         })
@@ -870,11 +873,14 @@ export default function LeafletMap({
         <MapContextMenu
           x={contextMenu.x}
           y={contextMenu.y}
-          onCreateThing={() => {
-            onCreateThingAt?.({
-              latitude: contextMenu.latitude,
-              longitude: contextMenu.longitude,
-            })
+          onCreate={(single) => {
+            onCreateThingAt?.(
+              {
+                latitude: contextMenu.latitude,
+                longitude: contextMenu.longitude,
+              },
+              single
+            )
             setContextMenu(null)
           }}
           onImportFromFile={() => {

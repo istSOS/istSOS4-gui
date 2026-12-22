@@ -13,14 +13,22 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
+import type { FormTabKey } from '@/features/forms/components/wizard/types'
 import { Card } from '@heroui/card'
 import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 
 import {
+  ChevronDownIcon,
   CrosshairIcon,
+  DatastreamIcon,
   ImportFileIcon,
   LocationIcon,
+  ObservedPropertyIcon,
+  PlusIcon,
+  SensorIcon,
+  ThingIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from '@/components/icons'
@@ -31,7 +39,8 @@ type Props = {
   x: number
   y: number
   onCenterHere?: () => void
-  onCreateThing: () => void
+  /** No entity: guided setup; an entity: that entity alone */
+  onCreate: (single?: FormTabKey) => void
   onImportFromFile: () => void
   onZoomIn?: () => void
   onZoomOut?: () => void
@@ -39,18 +48,28 @@ type Props = {
   isSnapshot?: boolean
 }
 
+const SINGLE_ENTITIES: [FormTabKey, ReactNode][] = [
+  ['thing', <ThingIcon key="thing" size={18} />],
+  ['location', <LocationIcon key="location" size={18} />],
+  ['sensor', <SensorIcon key="sensor" size={18} />],
+  ['observedProperty', <ObservedPropertyIcon key="op" size={18} />],
+  ['datastream', <DatastreamIcon key="datastream" size={18} />],
+]
+
 function MenuRow({
   icon,
   label,
   onClick,
   disabled,
   title,
+  trailing,
 }: {
   icon: ReactNode
   label: string
   onClick: () => void
   disabled?: boolean
   title?: string
+  trailing?: ReactNode
 }) {
   return (
     <button
@@ -63,7 +82,8 @@ function MenuRow({
       <span className="flex h-5 w-5 items-center justify-center text-default-800">
         {icon}
       </span>
-      <span>{label}</span>
+      <span className="flex-1">{label}</span>
+      {trailing}
     </button>
   )
 }
@@ -72,7 +92,7 @@ export default function MapContextMenu({
   x,
   y,
   onCenterHere,
-  onCreateThing,
+  onCreate,
   onImportFromFile,
   onZoomIn,
   onZoomOut,
@@ -85,12 +105,12 @@ export default function MapContextMenu({
 
   if (!hasTopActions && !hasZoomActions) return null
 
-  return (
+  return createPortal(
     <div
-      className="absolute z-[4500]"
+      className="fixed z-[4500]"
       style={{ left: x, top: y, transform: 'translate(8px, 8px)' }}
     >
-      <Card className="w-[180px] overflow-hidden rounded-xl bg-white/95 py-2 shadow-xl">
+      <Card className="w-[200px] overflow-visible rounded-xl bg-white/95 py-2 shadow-xl">
         {onCenterHere && (
           <MenuRow
             icon={<CrosshairIcon />}
@@ -100,16 +120,48 @@ export default function MapContextMenu({
         )}
         {!isSnapshot && (
           <>
-            <MenuRow
-              icon={<LocationIcon />}
-              label={t('general.new')}
-              onClick={onCreateThing}
-              disabled={!canWrite}
-              title={canWrite ? undefined : t('general.read_only')}
-            />
+            {canWrite ? (
+              // Hover or keyboard focus opens the "New" flyout.
+              <div className="group relative">
+                <MenuRow
+                  icon={<PlusIcon size={16} />}
+                  label={t('general.new')}
+                  onClick={() => undefined}
+                  trailing={
+                    <ChevronDownIcon size={14} className="-rotate-90" />
+                  }
+                />
+                <div className="absolute left-full top-0 hidden pl-1 group-focus-within:block group-hover:block">
+                  <Card className="w-[220px] rounded-xl bg-white/95 py-2 shadow-xl">
+                    <MenuRow
+                      icon={<PlusIcon size={16} />}
+                      label={t('map.create_guided')}
+                      onClick={() => onCreate()}
+                    />
+                    <div className="mx-3 my-1 border-t border-default-200" />
+                    {SINGLE_ENTITIES.map(([entity, icon]) => (
+                      <MenuRow
+                        key={entity}
+                        icon={icon}
+                        label={t(`map.create_${entity}`)}
+                        onClick={() => onCreate(entity)}
+                      />
+                    ))}
+                  </Card>
+                </div>
+              </div>
+            ) : (
+              <MenuRow
+                icon={<PlusIcon size={16} />}
+                label={t('general.new')}
+                onClick={() => undefined}
+                disabled
+                title={t('general.read_only')}
+              />
+            )}
             <MenuRow
               icon={<ImportFileIcon />}
-              label="Import from file"
+              label={t('import.actions.import_from_file')}
               onClick={onImportFromFile}
               disabled={!canWrite}
               title={canWrite ? undefined : t('general.read_only')}
@@ -131,6 +183,7 @@ export default function MapContextMenu({
           />
         )}
       </Card>
-    </div>
+    </div>,
+    document.body
   )
 }

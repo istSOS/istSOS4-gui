@@ -764,7 +764,7 @@ export function EntityFields({
               ) : null}
             </div>
           ) : showDatastreamNetworkOnly && siteConfig.networkEnabled ? (
-            <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
+            <div className="max-w-sm">
               <ExistingEntitySelect
                 entity="network"
                 label={t('datastreams.network')}
