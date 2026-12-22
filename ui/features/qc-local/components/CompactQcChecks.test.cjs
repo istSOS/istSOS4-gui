@@ -30,30 +30,23 @@ function compile(filename, mock = {}) {
   )
   return loaded.exports
 }
-const Button = () => null
+const Tooltip = () => null
 const { default: Checks } = compile(
   path.join(__dirname, 'CompactQcChecks.tsx'),
   {
-    'react-i18next': {
-      useTranslation: () => ({
-        t: (key, args) =>
-          key === 'qc.local.qc_toolbar'
-            ? `${args.selected} of ${args.available}`
-            : key,
-      }),
-    },
-    '@/features/qc/components/QcButton': { default: Button },
-    '@/features/qc/components/QcExplanation': { default: () => null },
+    'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
     '@/features/qc/components/QcQualityDetails': {
       CheckDefinition: () => null,
     },
+    '@heroui/tooltip': { Tooltip },
   }
 )
 function nodes(tree) {
   if (!tree || typeof tree !== 'object') return []
   return [tree, ...[tree.props?.children].flat(Infinity).flatMap(nodes)]
 }
-test('compact checks start collapsed, retain stored slots and only change execution preference', () => {
+const chips = (tree) => nodes(tree).filter((node) => node.type === 'button')
+test('check chips retain stored slots and only change execution preference', () => {
   const constraints = [
     { type: 'flagRange', min: -20, max: 40 },
     { type: 'unsupported' },
@@ -61,7 +54,7 @@ test('compact checks start collapsed, retain stored slots and only change execut
   ]
   const original = JSON.stringify(constraints)
   const changes = []
-  const all = nodes(
+  const buttons = chips(
     Checks({
       constraints,
       slots: [1, 3],
@@ -70,61 +63,35 @@ test('compact checks start collapsed, retain stored slots and only change execut
       children: 'run buttons',
     })
   )
-  assert.equal(
-    all.find((node) => node.type === 'details').props.open,
-    undefined
-  )
-  assert.equal(
-    all.find((node) => node.type === 'span').props.children,
-    '2 of 2'
-  )
-  assert(
-    all
-      .find((node) => node.type === 'details')
-      .props.children.flat(Infinity)
-      .some((node) => node?.type === Button)
-  )
-  const inputs = all.filter((node) => node.type === 'input')
   assert.deepEqual(
-    inputs.map((node) => node.props.checked),
+    buttons.map((node) => node.props['aria-pressed']),
     [true, false, true]
   )
   assert.deepEqual(
-    inputs.map((node) => node.props.disabled),
+    buttons.map((node) => node.props.disabled),
     [false, true, false]
   )
-  inputs[0].props.onChange({ target: { checked: false } })
-  assert.deepEqual(changes, [[3]])
+  buttons[0].props.onClick()
+  buttons[2].props.onClick()
+  assert.deepEqual(changes, [[3], [1]])
   assert.equal(JSON.stringify(constraints), original)
-  assert.equal(all.find((node) => node.type === Button).props.isDisabled, true)
 })
-test('select all restores original runnable slot numbers and busy disables check controls', () => {
-  const constraints = [
-    { type: 'unsupported' },
-    { type: 'flagRange', min: 0, max: 10 },
-  ]
-  let selected
-  const render = (disabled) =>
-    nodes(
+test('off chip adds its slot in order and busy disables every chip', () => {
+  const render = (disabled, onSlots = () => {}) =>
+    chips(
       Checks({
-        constraints,
-        slots: [],
+        constraints: [
+          { type: 'flagRange', min: 0, max: 10 },
+          { type: 'flagNAN' },
+        ],
+        slots: [2],
         disabled,
-        onSlots: (value) => (selected = value),
+        onSlots,
         children: null,
       })
     )
-  render(false)
-    .find((node) => node.type === Button)
-    .props.onPress()
-  assert.deepEqual(selected, [2])
-  assert(
-    render(true)
-      .filter((node) => node.type === 'input')
-      .every((node) => node.props.disabled)
-  )
-  assert.equal(
-    render(true).find((node) => node.type === Button).props.isDisabled,
-    true
-  )
+  let selected
+  render(false, (value) => (selected = value))[0].props.onClick()
+  assert.deepEqual(selected, [1, 2])
+  assert(render(true).every((node) => node.props.disabled))
 })

@@ -769,13 +769,12 @@ test('accepting explicit failed QC needs extra confirmation and a valid existing
     stateOverrides = new Map()
   }
 })
-test('human review overview selects by state without filtering and scope changes do not select', () => {
+test('human review overview selects by state without filtering', () => {
   const Overview = compile(
     path.join(__dirname, 'QualityOverview.tsx'),
     mocks
   ).default
-  const selected = [],
-    scopes = []
+  const selected = []
   const all = nodes(
     Overview({
       human: true,
@@ -785,17 +784,10 @@ test('human review overview selects by state without filtering and scope changes
         changed: 0,
         reviewCounts: { accepted: 1, rejected: 1, not_reviewed: 2 },
       },
-      scope: 'all',
       disabled: false,
-      onScope: (s) => scopes.push(s),
       onSelect: (s) => selected.push(s),
     })
   )
-  all
-    .find((n) => n.type === 'select')
-    .props.onChange({ target: { value: 'visible' } })
-  assert.deepEqual(scopes, ['visible'])
-  assert.deepEqual(selected, [])
   all.find((n) => n.type === 'button' && n.key === 'rejected').props.onClick()
   assert.deepEqual(selected, ['review_rejected'])
 })
@@ -957,7 +949,10 @@ test('Review & Commit shows Python-derived unique upload counts, bounded groups 
 })
 
 test('Review & Commit can render before the summary and retry preparation when idle', () => {
-  const Review = compile(path.join(__dirname, 'ReviewCommit.tsx'), mocks).default
+  const Review = compile(
+    path.join(__dirname, 'ReviewCommit.tsx'),
+    mocks
+  ).default
   const requests = []
   const renderButtons = (disabled) => {
     stateCells.length = 0
@@ -1027,22 +1022,49 @@ test('versioned commit requires acknowledgment and explicit pending-QC override'
   }
   try {
     const initial = render()
-    assert.ok(initial.some((n) => n.props.children?.includes?.('qc.local.commit_pending_count')))
-    assert.equal(initial.some((n) => n.props.children?.includes?.('qc.local.commit_ready_qc')), false)
+    assert.ok(
+      initial.some((n) =>
+        n.props.children?.includes?.('qc.local.commit_pending_count')
+      )
+    )
+    assert.equal(
+      initial.some((n) =>
+        n.props.children?.includes?.('qc.local.commit_ready_qc')
+      ),
+      false
+    )
     const commit = initial.find(
       (n) => n.type === Button && n.props.children === 'qc.local.commit_button'
     )
     assert.equal(commit.props.isDisabled, false)
     props.summary.readiness.payload = false
     props.summary.counts.invalidPayloads = 1
-    props.summary.payloadErrors = [{ id: '9007199254740993', reason: 'Result is outside the finite float8 range' }]
+    props.summary.payloadErrors = [
+      {
+        id: '9007199254740993',
+        reason: 'Result is outside the finite float8 range',
+      },
+    ]
     const blocked = render()
-    assert.equal(blocked.find((n) => n.type === Button && n.props.children === 'qc.local.commit_button').props.isDisabled, true)
-    assert.ok(blocked.some((n) => n.type === 'li' && n.props.children.includes('9007199254740993')))
+    assert.equal(
+      blocked.find(
+        (n) =>
+          n.type === Button && n.props.children === 'qc.local.commit_button'
+      ).props.isDisabled,
+      true
+    )
+    assert.ok(
+      blocked.some(
+        (n) => n.type === 'li' && n.props.children.includes('9007199254740993')
+      )
+    )
     props.summary.readiness.payload = true
     props.summary.payloadErrors = []
     render()
-      .find((n) => n.type === Button && n.props.children === 'qc.local.commit_button')
+      .find(
+        (n) =>
+          n.type === Button && n.props.children === 'qc.local.commit_button'
+      )
       .props.onPress()
     assert.equal(stateCells[1].value, 'start')
     const applyButton = (all) =>

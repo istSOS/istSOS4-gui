@@ -135,8 +135,9 @@ export function observationTooltip(
   const current = quality(draft.resultQuality, encoded, draft.staleSlots)
   const value = (raw: unknown) => escape(isMissing(raw) ? '—' : rawText(raw))
   const sameValue = rawText(row.result) === rawText(draft.result)
+  // Observations chart tooltip look: grey 11px labels, values on the right.
   const line = (label: string, before: string, after = before) =>
-    `<div style="margin-top:3px"><span style="opacity:.7">${escape(label)}</span> ${before === after ? after : `<span>${before}</span> → <strong style="text-decoration:underline">${after}</strong>`}</div>`
+    `<div style="display:flex;justify-content:space-between;gap:12px;font-size:11px;line-height:18px"><span style="color:#71717a">${escape(label)}</span><span style="text-align:right">${before === after ? after : `<span>${before}</span> → <strong style="text-decoration:underline">${after}</strong>`}</span></div>`
   const status = (label: string, color: string) =>
     `<span style="color:${color}">${escape(label)}</span>`
   const check = (mask: number | null, slot: number, stale: number[]) => {
@@ -155,12 +156,14 @@ export function observationTooltip(
           : VERDICT_COLORS.none
     return `<span aria-label="${escape(label)}" style="color:${color}">${state === 3 && !stale.includes(slot) ? '✓' : state === 2 && !stale.includes(slot) ? '×' : '·'} ${escape(label)}</span>`
   }
-  let html = `<div style="max-width:260px;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.35"><strong>${escape(formatObservationTime(row.time, utcOffset).replaceAll('T', ' '))}</strong>`
-  const suffix = unit ? ` ${escape(unit)}` : ''
-  html += sameValue
-    ? line(t('qc.value'), value(row.result) + suffix)
-    : line(t('qc.original'), value(row.result) + suffix) +
-      line(t('qc.draft'), value(draft.result) + suffix) +
+  const suffix = unit
+    ? `<span style="margin-left:4px;font-size:11px;font-weight:400;color:#71717a">${escape(unit)}</span>`
+    : ''
+  // Header as in the observations chart: value large, time on the right.
+  let html = `<div style="max-width:300px;white-space:normal;overflow-wrap:anywhere;font-size:12px;line-height:20px;color:#11181c;font-variant-numeric:tabular-nums"><div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:4px;margin-bottom:4px;border-bottom:1px solid #e4e4e7"><strong style="font-size:14px">${value(draft.result)}${suffix}</strong><time style="font-size:11px;color:#71717a">${escape(formatObservationTime(row.time, utcOffset).replaceAll('T', ' '))}</time></div>`
+  if (!sameValue)
+    html +=
+      line(t('qc.original'), value(row.result) + suffix) +
       line(
         'Δ',
         escape(
@@ -181,7 +184,7 @@ export function observationTooltip(
       )
     )
   if (original.raw !== current.raw || original.label !== current.label)
-    html += `<div style="margin-top:3px;opacity:.7">${escape(t('qc.original'))} → ${escape(t('qc.draft'))}</div>`
+    html += `<div style="font-size:11px;line-height:18px;color:#71717a">${escape(t('qc.original'))} → ${escape(t('qc.draft'))}</div>`
   html += line(
     t('qc.quality'),
     status(original.label, original.color),

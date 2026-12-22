@@ -199,10 +199,16 @@ class Job:
         from provenance import stage_operation
         changed = np.flatnonzero(workspace.window & (self.quality != workspace.current_quality))
         prepared.update(stage_operation(workspace, changed, 'qc', self.operation_parameters, self.commit_message, workspace.revision + 1, after=prepared))
+        if self.scope != 'all':
+            # Select what was just checked, so the page can list it.
+            checked = np.zeros(len(workspace.selected), dtype='bool')
+            checked[workspace.order[np.unique(self.targets)]] = True
+            prepared.update(selected=checked, selection_anchor=None,
+                            selection_revision=workspace.selection_revision + (not np.array_equal(checked, workspace.selected)))
         # Prepare derived masks/counters too: a failed refresh must not publish flags.
         staged_view = object.__new__(type(workspace))
         staged_view.__dict__ = {**workspace.__dict__, **prepared}
-        result = {'state': staged_view.state(), 'checked': self.checked_count,
+        result = {'state': staged_view.state(), 'checked': self.checked_count, 'scope': self.scope,
                   'warnings': self.warnings, 'engineVersion': version('saqc')}
         prepared['_predicate_cache'] = staged_view._predicate_cache
         # No awaits/messages/readers occur at this publication point.

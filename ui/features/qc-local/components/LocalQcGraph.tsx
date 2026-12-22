@@ -106,11 +106,11 @@ export default function LocalQcGraph({
       grid:
         props.encoded && reviewBuckets
           ? [
-              { top: 54, bottom: 83 },
+              // Room for the time labels above the quality lanes.
+              { top: 40, bottom: 100 },
               { height: 58, bottom: 9 },
             ]
-          : [{ top: 54 }],
-      toolbox: { top: 18 },
+          : [{ top: 40 }],
       ...(props.encoded && reviewBuckets
         ? {
             yAxis: [
@@ -188,10 +188,14 @@ export default function LocalQcGraph({
       tooltip: {
         confine: true,
         enterable: false,
-        padding: 9,
-        textStyle: { fontSize: 11 },
+        // Same card as the observations chart: white, hairline, soft shadow.
+        backgroundColor: '#ffffff',
+        borderColor: '#e4e4e7',
+        borderWidth: 1,
+        padding: [8, 10],
+        textStyle: { fontSize: 12, color: '#11181c' },
         extraCssText:
-          'max-width:280px;pointer-events:none;box-sizing:border-box;',
+          'max-width:320px;pointer-events:none;box-sizing:border-box;border-radius:10px;box-shadow:0 6px 20px rgba(15,23,42,0.10);',
         position: (
           point: number[],
           _params: unknown,

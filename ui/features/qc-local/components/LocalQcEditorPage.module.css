@@ -9,13 +9,7 @@
 }
 
 .table :global(thead th) {
-  height: 1.5rem;
-  color: hsl(var(--heroui-foreground));
-  border-bottom: 1px solid hsl(var(--heroui-default-200));
-}
-
-.table :global(th[scope='colgroup']) {
-  border-inline: 1px solid hsl(var(--heroui-default-200));
+  height: 1.75rem;
 }
 
 .table :global(tbody td) {
@@ -50,4 +44,17 @@
   position: sticky;
   left: 2rem;
   z-index: 11;
+}
+
+/* Indeterminate progress under the page header. */
+.indeterminate {
+  animation: indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
 }

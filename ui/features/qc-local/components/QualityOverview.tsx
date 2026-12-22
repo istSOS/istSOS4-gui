@@ -14,15 +14,11 @@ const primary: Verdict[] = ['pass', 'partial', 'missing', 'failed']
 export default function QualityOverview({
   overview,
   human = false,
-  scope,
-  onScope,
   onSelect,
   disabled,
 }: {
   human?: boolean
   overview: Overview
-  scope: 'all' | 'visible'
-  onScope: (scope: 'all' | 'visible') => void
   onSelect: (category: string) => void
   disabled: boolean
 }) {
@@ -52,23 +48,12 @@ export default function QualityOverview({
   return (
     <section
       aria-label={title}
-      className="min-w-0 space-y-1.5 px-4 py-2 text-xs"
+      className="min-w-0 space-y-1 px-3 py-1.5 text-xs"
     >
-      <label className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-semibold">{title}</span>
-        <select
-          className="rounded-md bg-default-100 px-2 py-0.5 text-xs"
-          value={scope}
-          disabled={disabled}
-          onChange={(event) => onScope(event.target.value as 'all' | 'visible')}
-        >
-          <option value="all">{t('qc.local.full_dataset')}</option>
-          <option value="visible">{t('qc.local.visible_interval')}</option>
-        </select>
-      </label>
+      <span className="font-semibold">{title}</span>
       <div
         aria-hidden="true"
-        className="flex h-3 overflow-hidden rounded-sm bg-default-100"
+        className="flex h-2 overflow-hidden rounded-sm bg-default-100"
       >
         {items.map(({ key, color, percentage }) => (
           <span
@@ -77,24 +62,40 @@ export default function QualityOverview({
           />
         ))}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1">
+      {/* All categories on one line; the share sits in the hover chip. */}
+      <div className="flex gap-x-3 whitespace-nowrap">
         {items.map(({ key, color, count, label, percentage }) => (
-          <button
-            key={key}
-            type="button"
-            disabled={disabled || !count || (human && key === 'unknown')}
-            onClick={() => onSelect(human ? `review_${key}` : key)}
-            className="inline-flex items-center gap-1.5 rounded px-0.5 enabled:hover:bg-default-100"
-            title={t(
-              human ? 'qc.local.review_band_help' : 'qc.local.select_category'
-            )}
-          >
+          <span key={key} className="group relative inline-flex">
+            <button
+              key={key}
+              type="button"
+              disabled={disabled || !count || (human && key === 'unknown')}
+              onClick={() => onSelect(human ? `review_${key}` : key)}
+              className="inline-flex items-center gap-1.5 rounded px-0.5 enabled:hover:bg-default-100"
+            >
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              {label}: {count.toLocaleString()}
+            </button>
+            {/* Same chip as the chart tooltips, above. */}
             <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-            {label}: {count.toLocaleString()} ({percentage.toFixed(1)}%)
-          </button>
+              aria-hidden
+              className="pointer-events-none absolute bottom-full left-0 z-50 mb-1.5 hidden w-max max-w-xs whitespace-normal rounded-lg border border-default-200 bg-content1 px-2 py-1 text-[11px] text-default-700 shadow-[0_6px_20px_rgba(15,23,42,0.10)] group-hover:block"
+            >
+              <strong className="tabular-nums">
+                {label}: {count.toLocaleString()} ({percentage.toFixed(1)}%)
+              </strong>
+              <span className="block text-default-500">
+                {t(
+                  human
+                    ? 'qc.local.review_band_help'
+                    : 'qc.local.select_category'
+                )}
+              </span>
+            </span>
+          </span>
         ))}
       </div>
     </section>
