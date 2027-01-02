@@ -1176,6 +1176,7 @@
     "description_placeholder": "Enter the description of the Location",
     "coordinates": "Coordinates",
     "coordinates_placeholder": "Enter the coordinates of the Location",
+    "invalid_coordinates": "Enter both longitude and latitude, or paste a valid GeoJSON Point.",
     "encoding_type": "Encoding Type",
     "encoding_type_placeholder": "Enter the encoding type",
     "properties": "Properties",

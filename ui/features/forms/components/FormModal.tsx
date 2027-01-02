@@ -77,6 +77,7 @@ import {
   type ExistingEntities,
   type ExistingOptionsMap,
   buildExistingOptions,
+  toPointGeometry,
 } from './wizard/utils'
 
 import { metadataIssue } from '../lib/datastreamMetadata'
@@ -434,6 +435,14 @@ export default function FormModal({
     selectedEndpoint: string,
     requestToken?: string | null
   ) => {
+    if (
+      singleEntity === 'location' &&
+      !toPointGeometry(singleDraft.location.location)
+    ) {
+      setSubmitError(t('locations.invalid_coordinates'))
+      return
+    }
+
     const problem =
       singleEntity === 'datastream' &&
       datastreamProblem(
@@ -604,6 +613,14 @@ export default function FormModal({
 
     if (!fullAccessDataSources.length) {
       setSubmitError(t('wizard.no_full_access_data_sources'))
+      return
+    }
+
+    if (
+      associatedDraft.location.source === 'new' &&
+      !toPointGeometry(associatedDraft.location.formData.location)
+    ) {
+      setSubmitError(t('locations.invalid_coordinates'))
       return
     }
 

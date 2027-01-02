@@ -512,6 +512,32 @@ test('every entity keeps nested properties and unit of measurement typed', () =>
   assert.deepEqual(datastream.unitOfMeasurement, unit)
 })
 
+test('location payloads distinguish omitted coordinates from explicit zero', () => {
+  const { normalizeEntityPayload } = app.load(
+    'features/forms/components/wizard/utils.ts'
+  )
+  const point = (location) =>
+    normalizeEntityPayload('location', {
+      location,
+      encodingType: '',
+      properties: [],
+    }).location
+
+  for (const input of ['12,', ', 45', ',', '  ,  ', '12,   ', '12']) {
+    assert.equal(point(input), null, input)
+  }
+  assert.deepEqual(point('0, 0'), { type: 'Point', coordinates: [0, 0] })
+  assert.deepEqual(point(' -12.5, 0 '), {
+    type: 'Point',
+    coordinates: [-12.5, 0],
+  })
+  for (const coordinates of [[12], [null, 45], [12, '']]) {
+    assert.equal(point(JSON.stringify({ type: 'Point', coordinates })), null)
+  }
+  const geojson = { type: 'Point', coordinates: [0, 45, 100] }
+  assert.deepEqual(point(JSON.stringify(geojson)), geojson)
+})
+
 test('location edit reprojects a stored CRS to WGS84 lon/lat with full precision', () => {
   const { toLocationValue } = app.load('features/home/lib/utils.ts')
   // Lumino (TI) in Swiss LV95: lands in Ticino, not off the map.
