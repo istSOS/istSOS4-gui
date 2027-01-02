@@ -1157,17 +1157,7 @@
     "propertiesKey": "Nome",
     "propertiesKey_placeholder": "Inserisci il nome della proprietà",
     "propertiesValue": "Valore",
-    "propertiesValue_placeholder": "Inserisci il valore della proprietà",
-    "delete_confirm_title": "Confermare eliminazione del datastream?",
-    "delete_confirm_impacted": "Entità coinvolte:",
-    "delete_confirm_network": "Network",
-    "delete_confirm_thing": "Thing",
-    "delete_confirm_location": "Location",
-    "delete_confirm_sensor": "Sensor",
-    "delete_confirm_observed_property": "Observed Property",
-    "delete_confirm_datastream": "Datastream",
-    "delete_confirm_observations": "Osservazioni collegate",
-    "delete_confirm_footer": "Questa operazione potrebbe rimuovere dati collegati."
+    "propertiesValue_placeholder": "Inserisci il valore della proprietà"
   },
   "locations": {
     "name": "Nome",
@@ -1243,7 +1233,17 @@
     "propertiesKey": "Nome",
     "propertiesKey_placeholder": "Inserisci il nome della proprietà",
     "propertiesValue": "Valore",
-    "propertiesValue_placeholder": "Inserisci il valore della proprietà"
+    "propertiesValue_placeholder": "Inserisci il valore della proprietà",
+    "delete_confirm_title": "Confermare eliminazione del datastream?",
+    "delete_confirm_impacted": "Entità coinvolte:",
+    "delete_confirm_network": "Network",
+    "delete_confirm_thing": "Thing",
+    "delete_confirm_location": "Location",
+    "delete_confirm_sensor": "Sensor",
+    "delete_confirm_observed_property": "Observed Property",
+    "delete_confirm_datastream": "Datastream",
+    "delete_confirm_observations": "Osservazioni collegate",
+    "delete_confirm_footer": "Questa operazione potrebbe rimuovere dati collegati."
   },
   "observations": {
     "phenomenon_time": "Tempo del Fenomeno",

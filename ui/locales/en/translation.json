@@ -1157,17 +1157,7 @@
     "propertiesKey": "Name",
     "propertiesKey_placeholder": "Enter the name of the property",
     "propertiesValue": "Value",
-    "propertiesValue_placeholder": "Enter the value of the property",
-    "delete_confirm_title": "Confirm datastream deletion?",
-    "delete_confirm_impacted": "Impacted entities:",
-    "delete_confirm_network": "Network",
-    "delete_confirm_thing": "Thing",
-    "delete_confirm_location": "Location",
-    "delete_confirm_sensor": "Sensor",
-    "delete_confirm_observed_property": "Observed Property",
-    "delete_confirm_datastream": "Datastream",
-    "delete_confirm_observations": "Linked observations",
-    "delete_confirm_footer": "This action may remove related data."
+    "propertiesValue_placeholder": "Enter the value of the property"
   },
   "locations": {
     "name": "Name",
@@ -1243,7 +1233,17 @@
     "propertiesKey": "Name",
     "propertiesKey_placeholder": "Enter the name of the property",
     "propertiesValue": "Value",
-    "propertiesValue_placeholder": "Enter the value of the property"
+    "propertiesValue_placeholder": "Enter the value of the property",
+    "delete_confirm_title": "Confirm datastream deletion?",
+    "delete_confirm_impacted": "Impacted entities:",
+    "delete_confirm_network": "Network",
+    "delete_confirm_thing": "Thing",
+    "delete_confirm_location": "Location",
+    "delete_confirm_sensor": "Sensor",
+    "delete_confirm_observed_property": "Observed Property",
+    "delete_confirm_datastream": "Datastream",
+    "delete_confirm_observations": "Linked observations",
+    "delete_confirm_footer": "This action may remove related data."
   },
   "observations": {
     "phenomenon_time": "Phenomenon Time",
