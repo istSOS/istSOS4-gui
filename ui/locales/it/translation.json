@@ -1176,6 +1176,7 @@
     "description_placeholder": "Inserisci la descrizione della Location",
     "coordinates": "Coordinate",
     "coordinates_placeholder": "Inserisci le coordinate della Location",
+    "invalid_coordinates": "Inserisci longitudine e latitudine oppure incolla un punto GeoJSON valido.",
     "encoding_type": "Tipo di Codifica",
     "encoding_type_placeholder": "Inserisci il tipo di codifica",
     "properties": "Proprietà",

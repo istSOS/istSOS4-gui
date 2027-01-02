@@ -6,12 +6,13 @@ const COORDINATE_DECIMALS = 6
 function parseCoordinatePair(value?: string): [number, number] | null {
   if (!value) return null
 
-  const parts = value.split(',').map((entry) => Number(entry.trim()))
-  if (parts.length !== 2 || parts.some((part) => !Number.isFinite(part))) {
-    return null
-  }
+  const parts = value.split(',').map((entry) => entry.trim())
+  if (parts.length !== 2 || parts.some((part) => !part)) return null
 
-  return parts as [number, number]
+  const [longitude, latitude] = parts.map(Number)
+  if (!Number.isFinite(longitude) || !Number.isFinite(latitude)) return null
+
+  return [longitude, latitude]
 }
 
 // Parses a "longitude, latitude" string into WGS84 coordinates.

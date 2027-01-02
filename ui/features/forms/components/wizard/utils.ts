@@ -66,38 +66,28 @@ function toEntityReferenceId(id: string) {
   return Number.isFinite(numericId) ? numericId : trimmed
 }
 
-function toPointGeometry(value: string) {
+export function toPointGeometry(value: string) {
   const parsed = parseLonLatString(value)
-  if (!parsed) {
-    const trimmed = String(value ?? '').trim()
-    if (!trimmed) return value
+  if (parsed) {
+    return { type: 'Point', coordinates: [parsed.longitude, parsed.latitude] }
+  }
 
-    // Allow pasting a GeoJSON object as string in the coordinates field.
-    if (trimmed.startsWith('{')) {
-      try {
-        const parsedJson = JSON.parse(trimmed)
-        if (
-          parsedJson &&
-          typeof parsedJson === 'object' &&
-          parsedJson.type === 'Point' &&
-          Array.isArray(parsedJson.coordinates)
-        ) {
-          return parsedJson
-        }
-      } catch {
-        return value
-      }
+  // The coordinates field also accepts a pasted GeoJSON Point.
+  if (!value?.trim().startsWith('{')) return null
+  try {
+    const point = JSON.parse(value)
+    if (
+      point.type === 'Point' &&
+      Array.isArray(point.coordinates) &&
+      point.coordinates.length >= 2 &&
+      point.coordinates.every(Number.isFinite)
+    ) {
+      return point
     }
-
-    return value
+  } catch {
+    return null
   }
-
-  const { longitude, latitude } = parsed
-
-  return {
-    type: 'Point',
-    coordinates: [longitude, latitude],
-  }
+  return null
 }
 
 type EntityLike = {
