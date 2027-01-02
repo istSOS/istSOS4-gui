@@ -64,6 +64,7 @@
     "use_existing_instead": "Use existing instead",
     "select_existing_entity": "Select {{entity}}",
     "select_existing_entity_placeholder": "Choose an entity by name",
+    "no_existing_entities": "No entities of this type are available yet.",
     "advanced_section_title": "Advanced creation",
     "advanced_section_description": "Use this section only if you need to create a new entity for the current step.",
     "entity_id": "Existing entity ID",
