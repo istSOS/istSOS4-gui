@@ -74,7 +74,7 @@ function Strip({
   }, [])
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex max-w-full items-center gap-2">
       <Button
         isIconOnly
         variant="flat"
@@ -150,7 +150,7 @@ export default function MapMenuHorizontal({
         </button>
       </PopoverTrigger>
 
-      <PopoverContent className="p-2 bg-black/50 backdrop-blur rounded-2xl">
+      <PopoverContent className="max-w-[calc(100vw-24px)] p-2 bg-black/50 backdrop-blur rounded-2xl">
         <Strip active={active} items={items} onChange={onChange} />
       </PopoverContent>
     </Popover>
