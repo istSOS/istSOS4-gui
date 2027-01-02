@@ -14,7 +14,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 import { Card } from '@heroui/card'
-import type { ReactNode } from 'react'
+import { type ReactNode, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import {
@@ -77,11 +77,31 @@ export default function MapContextMenu({
 }: Props) {
   const { t } = useTranslation()
   const { canWrite } = useAuth()
+  const menuRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    const map = menu?.parentElement
+    if (!menu || !map) return
+
+    const positionMenu = () => {
+      const maxLeft = map.clientWidth - menu.offsetWidth
+      const maxTop = map.clientHeight - menu.offsetHeight
+      menu.style.left = `${Math.max(0, Math.min(x + 8, maxLeft))}px`
+      menu.style.top = `${Math.max(0, Math.min(y + 8, maxTop))}px`
+    }
+
+    positionMenu()
+    const observer = new ResizeObserver(positionMenu)
+    observer.observe(map)
+    observer.observe(menu)
+    return () => observer.disconnect()
+  }, [x, y])
 
   return (
     <div
-      className="absolute z-[4500]"
-      style={{ left: x, top: y, transform: 'translate(8px, 8px)' }}
+      ref={menuRef}
+      className="absolute z-[4500] max-h-full max-w-full overflow-auto"
     >
       <Card className="w-[180px] overflow-hidden rounded-xl bg-white/95 py-2 shadow-xl">
         <MenuRow
